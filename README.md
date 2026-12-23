@@ -46,6 +46,8 @@ The paths are relative to the configured API root.
 | `POST maichart/{chartId}/score` | `Scores.SubmitLegacyAsync` |
 | `GET account/gamesetting` | `Settings.GetRawAsync` |
 | `POST account/gamesetting` | `Settings.SaveRawAsync` |
+| `GET recommend/feed` | `Recommendations.GetFeedAsync` |
+| `POST recommend/impressions` | `Recommendations.ReportImpressionsAsync` |
 | `GET avatar/{avatarId}` | `Files.OpenAvatarAsync` |
 | `GET maichart/{chartId}/chart` | `Files.OpenChartAsync` |
 | `GET maichart/{chartId}/track` | `Files.OpenTrackAsync` |

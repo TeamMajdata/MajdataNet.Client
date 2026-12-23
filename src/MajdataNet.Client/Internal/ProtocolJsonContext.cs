@@ -34,6 +34,7 @@ namespace MajdataNet.Client.Internal
     [JsonSerializable(typeof(CommentRequest))]
     [JsonSerializable(typeof(Comment))]
     [JsonSerializable(typeof(SettingsReceipt))]
+    [JsonSerializable(typeof(ImpressionReport))]
     internal sealed partial class ProtocolJsonContext : JsonSerializerContext
     {
     }

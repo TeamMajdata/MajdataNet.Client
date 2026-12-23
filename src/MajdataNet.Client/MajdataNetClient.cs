@@ -45,6 +45,9 @@ namespace MajdataNet.Client
         /// <summary>Gets settings document operations.</summary>
         public SettingsApi Settings { get; }
 
+        /// <summary>Gets personal feed and impression operations.</summary>
+        public RecommendationsApi Recommendations { get; }
+
         /// <summary>Gets resource URIs and streaming downloads.</summary>
         public FilesApi Files { get; }
 
@@ -89,6 +92,7 @@ namespace MajdataNet.Client
             Interactions = new InteractionsApi(_foreground);
             Scores = new ScoresApi(_foreground);
             Settings = new SettingsApi(_foreground);
+            Recommendations = new RecommendationsApi(_background);
             Files = new FilesApi(_foreground, downloadHttpClient);
         }
 
