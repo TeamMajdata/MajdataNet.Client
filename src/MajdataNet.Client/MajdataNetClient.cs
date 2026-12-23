@@ -72,6 +72,9 @@ namespace MajdataNet.Client
         /// <summary>Gets event organizer application operations.</summary>
         public EventApplicationsApi EventApplications { get; }
 
+        /// <summary>Gets inbox and private message operations.</summary>
+        public MessagesApi Messages { get; }
+
         /// <summary>Gets administrator operations.</summary>
         public AdminApi Admin { get; }
 
@@ -125,6 +128,7 @@ namespace MajdataNet.Client
             Files = new FilesApi(_foreground, downloadHttpClient);
             Events = new EventsApi(_foreground);
             EventApplications = new EventApplicationsApi(_foreground);
+            Messages = new MessagesApi(_foreground);
             Admin = new AdminApi(_foreground);
         }
 

@@ -86,6 +86,9 @@ namespace MajdataNet.Client.Internal
     [JsonSerializable(typeof(AdminCreateUser))]
     [JsonSerializable(typeof(AdminUserUpdate))]
     [JsonSerializable(typeof(BanRequest))]
+    [JsonSerializable(typeof(Message))]
+    [JsonSerializable(typeof(Message[]), TypeInfoPropertyName = "Messages")]
+    [JsonSerializable(typeof(MessageRequest))]
     internal sealed partial class ProtocolJsonContext : JsonSerializerContext
     {
     }

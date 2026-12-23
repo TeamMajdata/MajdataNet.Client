@@ -189,6 +189,9 @@ The following paths are relative to the configured API root. Request and respons
 | `POST event/applications` | `EventApplications.SubmitAsync` |
 | `PUT event/applications/{applicationId}` | `EventApplications.ReplaceAsync` |
 | `DELETE event/applications/{applicationId}` | `EventApplications.WithdrawAsync` |
+| `GET messages` | `Messages.ListAsync` |
+| `POST messages/private/{recipientId}` | `Messages.SendPrivateAsync` |
+| `PUT messages/{messageId}/read` | `Messages.MarkReadAsync` |
 | `GET admin/groups` | `Admin.Groups.ListAsync` |
 | `GET admin/groups/{group}/members` | `Admin.Groups.ListMembersAsync` |
 | `GET admin/users/{username}/groups` | `Admin.Groups.GetForUserAsync` |
@@ -203,6 +206,8 @@ The following paths are relative to the configured API root. Request and respons
 | `GET admin/event/applications/{applicationId}` | `Admin.Applications.GetAsync` |
 | `POST admin/event/applications/{applicationId}/approve` | `Admin.Applications.ApproveAsync` |
 | `POST admin/event/applications/{applicationId}/reject` | `Admin.Applications.RejectAsync` |
+| `POST admin/messages/broadcast` | `Admin.Messages.BroadcastAsync` |
+| `POST admin/messages/notifications/{recipientId}` | `Admin.Messages.NotifyAsync` |
 
 ## Unity
 
