@@ -1,6 +1,6 @@
 # MajdataNet.Client
 
-A standalone .NET Standard 2.1 client for MajdataNET. The SDK uses `HttpClient`, `CancellationToken` and System.Text.Json source generation in metadata mode. It has no Unity or backend project references.
+A standalone .NET Standard 2.1 client for all 127 current MajdataNET HTTP operations. Version 0.2.0 retains the original 31 operations used by MajdataPlay and adds 96 more. The SDK uses `HttpClient`, `CancellationToken` and System.Text.Json source generation in metadata mode. It has no Unity or backend project references.
 
 ## Getting started
 
@@ -60,9 +60,49 @@ For QR sign-in, register the cabinet, call `RequestAuthorizationAsync` and displ
 - Changes are queried in UTC at millisecond precision over `[from, to)`. An incomplete window needs a full refresh. Save the returned `To` only after applying a successful update. In resource changes, an absent key is unchanged and a null value removes the resource.
 - Settings are raw JSON text up to 1 MiB. Pass the original document directly. The response to a save contains its Base64 representation. Feed pages start at zero and comment pages at one. The default recommendation source is `play-feed`.
 
+## Working with the extended API
+
+### Sessions and account changes
+
+Use `Account.GetSessionAsync` for the active session's permission mask and effective groups. `Account.GetSessionsAsync` lists the sessions that the account can manage. Pass the chosen session's `Id` to `Account.LogoutAsync(sessionId, cancellationToken)` for remote logout. `RegistrationRequest`, `PasswordResetRequest` and the administrator account models take the same prepared credential format as login. Registration returns a profile and requires a separate login.
+
+`Account.RequestEmailChallengeAsync` and `Account.RequestPasswordResetAsync` return the challenge key as a string. Supply that key with the emailed code to the matching flow. The SDK never persists verification tokens. Keep credentials, challenges, tickets and private message bodies out of logs.
+
+### Collections, scores and recommendations
+
+Pass raw identifiers and hashes. The SDK escapes path segments and query values once, including slashes in Base64 hashes. Collection and score-total pages start at zero. Comment pages start at one. Message pages use the last received message ID as an exclusive `before` cursor. The default recommendation source is `PlayFeed`. Use `GetFeedForUserAsync` to have the server check that the supplied account ID matches the session.
+
+`Collections.GetHashesAsync` exposes the playable hashes as `SongHashes`. `Collections.GetSongsAsync` provides ordered chart IDs for batch metadata lookup. `CollectionUpdate.Items` replaces the full list when supplied. A null value leaves it unchanged and an empty array clears it. Tag replacements and patches have separate methods for uploader and community tags.
+
+```csharp
+var result = await client.Collections.GetSongsAsync(collectionId, cancellationToken);
+if (result.TryGetValue(out var collection))
+{
+    var details = await client.Charts.GetInfosAsync(collection.Items, cancellationToken);
+    if (details.TryGetValue(out var songs))
+    {
+        Console.WriteLine(songs.Length);
+    }
+}
+```
+
+`Statistics.GetRatingAsync` reads the detailed score objects in `Best`, including `ChartLevel`, `Acc` and `ChartInfo`. `Charts.GetRadarAsync` preserves the feature order and nullable feature values. Period rankings use an inclusive time range. The period and multi-chart summary POST requests are read-only.
+
+### Transfers and coauthors
+
+Read `ChartTransfers.GetAsync` or `Coauthors.ListAsync` as the uploader. Pass the returned `CsrfToken` to the corresponding write method on the same client. The SDK sends `RequestVerificationToken` only on that request and the session handler retains the paired cookie. A newly created invitation returns 201. A matching pending invitation may return 200 with the same event ID.
+
+Recipients first call `GetPreviewAsync` using their own session. After an explicit decision, create `new InvitationDecision(ticket, accept)` from the email link fragment and the user’s choice. Pass that decision and the preview’s `CsrfToken` as separate arguments to `DecideAsync`. The ticket is sent in JSON. Removing a coauthor also requires the expected `CoauthorStatus`. Preserve the status to detect a concurrent change.
+
+### Events, administration and messages
+
+`Events` lists public events and uploads banners. Direct publication, replacement and deletion require administrator rights. Organizers use `EventApplications` for their own proposals. `Admin.Applications` lists and reviews submissions across accounts. Submit a kind and an `EventDraft` with its ID for a new proposal. Supply the complete draft on replacement, where the unchanged ID can be omitted. Event and ban timestamps are written in UTC with millisecond precision.
+
+`Messages` lists the inbox, sends private messages and marks individual messages as read. `Admin.Groups`, `Admin.Users` and `Admin.Messages` use the same session and require the server's administrator permission. Listing messages leaves their read state unchanged.
+
 ## Files
 
-The `Files.Get*Uri` helpers construct addresses without sending requests. The `Open*Async` methods stream the final response and support server redirects. Chart resource methods accept a byte range. A resume caller should check for HTTP 206 and examine `ContentRange` before appending data. The service's `hash` response header is SHA-256 in Base64. The chart resource metadata uses hexadecimal digests. The caller owns file verification, caching and persistence.
+The seven `Files.Get*Uri` helpers construct addresses without sending requests. The `Open*Async` methods stream the final response and support server redirects. Chart resource methods accept a byte range. A resume caller should check for HTTP 206 and examine `ContentRange` before appending data. The service's `hash` response header is SHA-256 in Base64. The chart resource metadata uses hexadecimal digests. The caller owns file verification, caching and persistence.
 
 ```csharp
 var result = await client.Files.OpenTrackAsync(chartId, cancellationToken: cancellationToken);
@@ -75,9 +115,13 @@ if (result.TryGetValue(out var download))
 }
 ```
 
+For uploads, create an `UploadFile` with a wire filename, readable stream and optional media type. The SDK reads from the current position. Keep each stream open until completion, then dispose it in the caller. `ChartUpload` expects `maidata.txt`, `bg.jpg` or `bg.png`, `track.mp3` and optionally `bg.mp4` or `pv.mp4`. Every chart file is sent under `formfiles`. A successful upload returns the service acknowledgement. Use `Charts.GetHashStatusAsync` to find the chart by hash. For avatars use `ProfileUpdate.Avatar`. For banners pass the complete `EventImage.ImageKey` to `Files.OpenEventImageAsync`.
+
 ## Operation map
 
-The following paths are relative to the configured API root. Request and response models are in `MajdataNet.Client.Models`.
+Each row below represents one HTTP verb and route template, relative to the configured API root. Overloads share a row. Request and response models are in `MajdataNet.Client.Models`. This list follows the service’s 127 current endpoints, excluding seven deprecated aliases and fourteen retired operations.
+
+### Account, session and server
 
 | HTTP method and path | Client member |
 | --- | --- |
@@ -108,6 +152,11 @@ The following paths are relative to the configured API root. Request and respons
 | `POST machine/unregister` | `Machine.UnregisterAsync` |
 | `GET machine/auth/info` | `Machine.GetAuthorizationInfoAsync` |
 | `POST machine/auth/permit` | `Machine.PermitAuthorizationAsync` |
+
+### Collections and chart management
+
+| HTTP method and path | Client member |
+| --- | --- |
 | `GET collection/{collectionId}/hashlist` | `Collections.GetHashesAsync` |
 | `GET collection/{collectionId}/songlist` | `Collections.GetSongsAsync` |
 | `GET collection/list` | `Collections.ListAsync` |
@@ -127,6 +176,11 @@ The following paths are relative to the configured API root. Request and respons
 | `PATCH maichart/{chartId}/tags` | `Charts.PatchTagsAsync` |
 | `PUT maichart/{chartId}/publictags` | `Charts.ReplacePublicTagsAsync` |
 | `PATCH maichart/{chartId}/publictags` | `Charts.PatchPublicTagsAsync` |
+
+### Invitations and credits
+
+| HTTP method and path | Client member |
+| --- | --- |
 | `GET maichart/{chartId}/transfer` | `ChartTransfers.GetAsync` |
 | `POST maichart/{chartId}/transfer` | `ChartTransfers.OfferAsync` |
 | `GET maichart/{chartId}/transfer/search` | `ChartTransfers.SearchAsync` |
@@ -141,6 +195,11 @@ The following paths are relative to the configured API root. Request and respons
 | `POST maichart/{chartId}/coauthors/{eventId}/decision` | `Coauthors.DecideAsync` |
 | `POST maichart/{chartId}/coauthors/{eventId}/resend` | `Coauthors.ResendAsync` |
 | `DELETE maichart/{chartId}/coauthors/{eventId}` | `Coauthors.RemoveAsync` |
+
+### Votes and discussions
+
+| HTTP method and path | Client member |
+| --- | --- |
 | `GET maichart/{chartId}/interactsum` | `Interactions.GetSummaryAsync` |
 | `PUT maichart/{chartId}/vote` | `Interactions.SetVoteAsync` |
 | `GET maichart/{chartId}/comments` | `Interactions.GetCommentsAsync` |
@@ -154,6 +213,11 @@ The following paths are relative to the configured API root. Request and respons
 | `DELETE comment/{commentId}` | `Comments.DeleteAsync` |
 | `PUT comment/{commentId}/vote` | `Comments.SetVoteAsync` |
 | `GET account/comments` | `Comments.ListByUserAsync` |
+
+### Scores and recommendations
+
+| HTTP method and path | Client member |
+| --- | --- |
 | `GET maiscore/leaderboard/chart/by-id/{chartId}` | `Scores.GetLeaderboardAsync` |
 | `POST maiscore/level/{levelHash}` | `Scores.SubmitAsync` |
 | `POST maichart/{chartId}/score` | `Scores.SubmitLegacyAsync` |
@@ -171,6 +235,11 @@ The following paths are relative to the configured API root. Request and respons
 | `GET recommend/feed` | `Recommendations.GetFeedAsync` |
 | `POST recommend/impressions` | `Recommendations.ReportImpressionsAsync` |
 | `GET recommend/song` | `Recommendations.GetRelatedAsync` |
+
+### Streaming resources
+
+| HTTP method and path | Client member |
+| --- | --- |
 | `GET avatar/{avatarId}` | `Files.OpenAvatarAsync` |
 | `GET maichart/{chartId}/chart` | `Files.OpenChartAsync` |
 | `GET maichart/{chartId}/track` | `Files.OpenTrackAsync` |
@@ -178,6 +247,11 @@ The following paths are relative to the configured API root. Request and respons
 | `GET maichart/{chartId}/video` | `Files.OpenVideoAsync` |
 | `GET account/icon` | `Files.OpenAccountIconAsync` |
 | `GET eventimage/{**imageKey}` | `Files.OpenEventImageAsync` |
+
+### Events and inbox
+
+| HTTP method and path | Client member |
+| --- | --- |
 | `GET event` | `Events.ListAsync` |
 | `GET event/{eventId}` | `Events.GetAsync` |
 | `POST event` | `Events.CreateAsync` |
@@ -192,6 +266,11 @@ The following paths are relative to the configured API root. Request and respons
 | `GET messages` | `Messages.ListAsync` |
 | `POST messages/private/{recipientId}` | `Messages.SendPrivateAsync` |
 | `PUT messages/{messageId}/read` | `Messages.MarkReadAsync` |
+
+### Administration
+
+| HTTP method and path | Client member |
+| --- | --- |
 | `GET admin/groups` | `Admin.Groups.ListAsync` |
 | `GET admin/groups/{group}/members` | `Admin.Groups.ListMembersAsync` |
 | `GET admin/users/{username}/groups` | `Admin.Groups.GetForUserAsync` |
@@ -219,10 +298,18 @@ dotnet build src/MajdataNet.Client/MajdataNet.Client.csproj -c Release -p:CopyLo
 
 Use a single copy of each compatible runtime assembly in the player. The SDK references System.Text.Json 10.0.16. Its .NET Standard dependency set includes System.Text.Encodings.Web, System.IO.Pipelines, Microsoft.Bcl.AsyncInterfaces and System.Runtime.CompilerServices.Unsafe. MajdataPlay already supplies Unsafe 6.1.2. Keep analyzers, .NET build output and test assemblies out of Unity's runtime plugin directory.
 
-An isolated Unity 6000.3.17f1 macOS test with synthetic HTTP responses exercised all 31 operations in the Editor and in Mono Low and IL2CPP High players. Running the SDK in a Mono High player produced a `FieldAccessException` inside System.Text.Json. Use Mono Low for the current MajdataPlay macOS configuration. Retest changes to the stripping level and runtime DLL set on the target player.
+The isolated macOS checks use Unity 6000.3.17f1, .NET Framework compatibility and synthetic HTTP responses with reflection defaults disabled. The test player uses the `net462` asset from System.Runtime.CompilerServices.Unsafe 6.1.2 alongside the other .NET Standard runtime DLLs. They exercise all 127 requests in the Editor and in Mono Low, Mono Medium and IL2CPP High players.
+
+With default Mono High stripping, the player raised `FieldAccessException` on `JsonTypeInfo._createObject` in System.Text.Json. Preserving the assembly via `link.xml` alone did not fix this. On the same Unity version, setting the following environment variable **for the Mono High build process only** let all 127 operations pass.
+
+```sh
+UNITYLINKER_ADDITIONAL_ARGS='--additional-action=copy,System.Text.Json' "$UNITY_EXECUTABLE" -batchmode -projectPath "$PROJECT" -executeMethod "$BUILD_METHOD" -quit
+```
+
+Append the option to any existing linker arguments. Run a clean player build after changing the variable (`BuildOptions.CleanBuildCache` in a build script). An incremental build can reuse the previous linker output. Check the UnityLinker command in the build log for `--additional-action=copy,System.Text.Json`. This setting can increase the output size. Retest when changing the target platform, Unity version, runtime DLLs or stripping level. The SDK does not modify Unity settings.
 
 ## Tests and license
 
-The test process disables the serializer's default reflection fallback. Most tests use in-memory HTTP handlers. One integration fixture hosts a transient HTTP server on the loopback interface to exercise multipart binding, cookie isolation, logout and anonymous redirects. Tests require no MajdataNET credentials, live service or database.
+The test process disables the serializer's default reflection fallback. Most tests use in-memory HTTP handlers. Loopback tests exercise the default HTTP handler, cookie isolation, logout, concurrent invitation tokens, anonymous redirects, streaming multipart bodies, PATCH and DELETE forms. Tests require no MajdataNET credentials, live service or database.
 
 The project uses the GNU General Public License v3. Keep the corresponding source and notices with distributions. See [LICENSE](LICENSE).
