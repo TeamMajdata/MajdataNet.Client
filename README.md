@@ -1,6 +1,6 @@
 # MajdataNet.Client
 
-A standalone .NET Standard 2.1 client for MajdataNET. The SDK uses `HttpClient`, `CancellationToken` and System.Text.Json source generation in metadata mode. It has no Unity or backend project references.
+A standalone .NET Standard 2.1 client for the 31 MajdataNET HTTP operations used by MajdataPlay. The SDK uses `HttpClient`, `CancellationToken` and System.Text.Json source generation in metadata mode. It has no Unity or backend project references.
 
 ## Getting started
 
@@ -16,9 +16,68 @@ Install the locally built package in a consumer, adding the absolute path of `ar
 
 The API root includes the complete directory up to and including `api/`. A missing trailing slash is normalized. The client preserves path prefixes such as `/api3/`. Use one long-lived client per independent session.
 
+```csharp
+using MajdataNet.Client;
+using MajdataNet.Client.Models;
+using System;
+using System.Threading;
+
+#nullable enable
+
+using var client = new MajdataNetClient(new Uri("https://majdata.net/api3/api/"));
+using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+var page = await client.Charts.ListAsync(new ChartListQuery { Page = 0 }, timeout.Token);
+if (page.TryGetValue(out var charts))
+{
+    foreach (var chart in charts)
+    {
+        Console.WriteLine(chart.Title);
+    }
+}
+else
+{
+    Console.WriteLine($"{page.StatusCode} {page.Error?.Kind} {page.Error?.Code}");
+}
+```
+
+## Session and lifetime
+
+The default session has a private cookie container. The handler stores and refreshes both account and cabinet cookies. Disposing the SDK releases its private HTTP clients without sending a logout request. Call `Account.LogoutAsync` to log out of the current account.
+
+Hosts can pass `httpClient`, `backgroundHttpClient` and `downloadHttpClient` to the constructor. The SDK leaves those clients open. Share a cookie container between foreground and background clients for one account. Recommendation calls use the background channel if supplied. A dedicated anonymous download client must have no session cookies or default authorization headers. Disable automatic redirects on injected handlers if the SDK should follow file redirects and preserve the original digest.
+
+`LoginRequest` takes the exact credential string expected by the account service, including any transformation already performed by the host. No plaintext conversion is performed. Optional email verification fields and remember-me are supported. A 403 with `ApiCodes.AlreadyLoggedIn` refers to the existing session. Confirm the identity through `GetProfileAsync` before using it. The service restricts cabinet registration by the host's User-Agent and may vary favorite collections by client. Configure the real product identity on the supplied HTTP clients.
+
+For QR sign-in, register the cabinet, call `RequestAuthorizationAsync` and display its `Location`. Pass the unescaped `RequestId` to `CheckAuthorizationAsync`. HTTP 202 gives a successful value with `IsPending` set. HTTP 200 consumes the grant. A caller controls the polling interval, cancellation and revocation. Do not log login forms, cookies, authorization URLs or grants.
+
+## Response and retry semantics
+
+- `ApiResult<T>.TryGetValue` returns a decoded value only on success. Empty arrays are valid successes. Bodyless operations return `ApiResult`. Inspect `StatusCode`, `Location`, `RetryAfter` and `Error` as needed.
+- `ApiError.Code` retains the original nullable number, including zero and unknown codes. `ApiCodes` names common values. HTTP failures can also carry a plain string or ASP.NET field errors in `ValidationErrors`.
+- Invalid arguments throw locally. Caller cancellation propagates as `OperationCanceledException`. Timeouts, transport errors and invalid response formats have distinct error kinds. Losing the response to a write can set `OutcomeUnknown`. Cancellation cannot undo a request that reached the server.
+- The SDK does not replay failed operations. A score submission can update history and play counters. Submit a level score with `Scores.SubmitAsync` using the 64-character lowercase level hash. A compatibility client can inspect `ScoresApi.IsLevelRouteUnsupported` and explicitly choose `SubmitLegacyAsync` with the chart hash and difficulty index. HTTP 404 with business code 40400 or legacy code 13 indicates a business rejection. Keep that error and do not submit again.
+- `Charts.GetInfosAsync` deduplicates IDs before batching, limits concurrency and returns found entries in first-request order. The defaults are 500 IDs and four concurrent requests, configurable through `ChartBatchOptions`. A failed batch fails the aggregate. An empty input completes without HTTP and has a null status.
+- Changes are queried in UTC at millisecond precision over `[from, to)`. An incomplete window needs a full refresh. Save the returned `To` only after applying a successful update. In resource changes, an absent key is unchanged and a null value removes the resource.
+- Settings are raw JSON text up to 1 MiB. Pass the original document directly. The response to a save contains its Base64 representation. Feed pages start at zero and comment pages at one. The default recommendation source is `play-feed`.
+
+## Files
+
+The five `Files.Get*Uri` helpers construct addresses without sending requests. The `Open*Async` methods stream the final response and support server redirects. Chart resource methods accept a byte range. A resume caller should check for HTTP 206 and examine `ContentRange` before appending data. The service's `hash` response header is SHA-256 in Base64. The chart resource metadata uses hexadecimal digests. The caller owns file verification, caching and persistence.
+
+```csharp
+var result = await client.Files.OpenTrackAsync(chartId, cancellationToken: cancellationToken);
+if (result.TryGetValue(out var download))
+{
+    using (download)
+    {
+        await download.Content.CopyToAsync(destination, cancellationToken);
+    }
+}
+```
+
 ## Operation map
 
-The paths are relative to the configured API root.
+The following paths are relative to the configured API root. Request and response models are in `MajdataNet.Client.Models`.
 
 | HTTP method and path | Client member |
 | --- | --- |
@@ -54,6 +113,20 @@ The paths are relative to the configured API root.
 | `GET maichart/{chartId}/image` | `Files.OpenImageAsync` |
 | `GET maichart/{chartId}/video` | `Files.OpenVideoAsync` |
 
-## License
+## Unity
+
+Compile the SDK outside Unity. The precompiled library already includes the generated JSON metadata. To collect the runtime dependencies, build the library with the following command.
+
+```sh
+dotnet build src/MajdataNet.Client/MajdataNet.Client.csproj -c Release -p:CopyLocalLockFileAssemblies=true -o artifacts/unity
+```
+
+Use a single copy of each compatible runtime assembly in the player. The SDK references System.Text.Json 10.0.16. Its .NET Standard dependency set includes System.Text.Encodings.Web, System.IO.Pipelines, Microsoft.Bcl.AsyncInterfaces and System.Runtime.CompilerServices.Unsafe. MajdataPlay already supplies Unsafe 6.1.2. Keep analyzers, .NET build output and test assemblies out of Unity's runtime plugin directory.
+
+An isolated Unity 6000.3.17f1 macOS test with synthetic HTTP responses exercised all 31 operations in the Editor and in Mono Low and IL2CPP High players. Running the SDK in a Mono High player produced a `FieldAccessException` inside System.Text.Json. Use Mono Low for the current MajdataPlay macOS configuration. Retest changes to the stripping level and runtime DLL set on the target player.
+
+## Tests and license
+
+The test process disables the serializer's default reflection fallback. Most tests use in-memory HTTP handlers. One integration fixture hosts a transient HTTP server on the loopback interface to exercise multipart binding, cookie isolation, logout and anonymous redirects. Tests require no MajdataNET credentials, live service or database.
 
 The project uses the GNU General Public License v3. Keep the corresponding source and notices with distributions. See [LICENSE](LICENSE).
