@@ -27,8 +27,17 @@ namespace MajdataNet.Client
         /// <summary>Gets the server identity operations.</summary>
         public ServerApi Server { get; }
 
+        /// <summary>Gets the account and session operations.</summary>
+        public AccountApi Account { get; }
+
+        /// <summary>Gets cabinet registration and delegated authorization operations.</summary>
+        public MachineApi Machine { get; }
+
         /// <summary>Gets chart metadata and synchronization operations.</summary>
         public ChartsApi Charts { get; }
+
+        /// <summary>Gets settings document operations.</summary>
+        public SettingsApi Settings { get; }
 
         /// <summary>Gets resource URIs and streaming downloads.</summary>
         public FilesApi Files { get; }
@@ -68,7 +77,10 @@ namespace MajdataNet.Client
             }
 
             Server = new ServerApi(_foreground);
+            Account = new AccountApi(_foreground);
+            Machine = new MachineApi(_foreground);
             Charts = new ChartsApi(_foreground);
+            Settings = new SettingsApi(_foreground);
             Files = new FilesApi(_foreground, downloadHttpClient);
         }
 

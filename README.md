@@ -23,10 +23,22 @@ The paths are relative to the configured API root.
 | HTTP method and path | Client member |
 | --- | --- |
 | `GET info` | `Server.GetInfoAsync` |
+| `POST account/Login` | `Account.LoginAsync` |
+| `GET account/profile` | `Account.GetProfileAsync` |
+| `GET account/scores` | `Account.GetScoresAsync` |
+| `GET account/favorite/collection/list` | `Account.GetFavoritesAsync` |
+| `POST account/logout` | `Account.LogoutAsync` |
+| `POST machine/register` | `Machine.RegisterAsync` |
+| `GET machine/info` | `Machine.GetInfoAsync` |
+| `POST machine/auth/request` | `Machine.RequestAuthorizationAsync` |
+| `GET machine/auth/check` | `Machine.CheckAuthorizationAsync` |
+| `POST machine/auth/revoke` | `Machine.RevokeAuthorizationAsync` |
 | `GET maichart/list` | `Charts.ListAsync` |
 | `GET maichart/changes` | `Charts.GetChangesAsync` |
 | `POST maichart/info` | `Charts.GetInfosAsync` |
 | `GET maichart/{chartId}/info` | `Charts.GetInfoAsync` |
+| `GET account/gamesetting` | `Settings.GetRawAsync` |
+| `POST account/gamesetting` | `Settings.SaveRawAsync` |
 | `GET avatar/{avatarId}` | `Files.OpenAvatarAsync` |
 | `GET maichart/{chartId}/chart` | `Files.OpenChartAsync` |
 | `GET maichart/{chartId}/track` | `Files.OpenTrackAsync` |

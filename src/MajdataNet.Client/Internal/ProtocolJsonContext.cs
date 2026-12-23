@@ -16,6 +16,15 @@ namespace MajdataNet.Client.Internal
     [JsonSerializable(typeof(ChartInfo))]
     [JsonSerializable(typeof(ChartInfo[]), TypeInfoPropertyName = "ChartInfos")]
     [JsonSerializable(typeof(ChartChanges))]
+    [JsonSerializable(typeof(ApiStatus))]
+    [JsonSerializable(typeof(UserProfile))]
+    [JsonSerializable(typeof(AccountScore[]), TypeInfoPropertyName = "AccountScores")]
+    [JsonSerializable(typeof(FavoriteCollection[]), TypeInfoPropertyName = "FavoriteCollections")]
+    [JsonSerializable(typeof(MachineRegistration))]
+    [JsonSerializable(typeof(MachineInfo))]
+    [JsonSerializable(typeof(AuthorizationRequest))]
+    [JsonSerializable(typeof(AuthorizationCheck))]
+    [JsonSerializable(typeof(SettingsReceipt))]
     internal sealed partial class ProtocolJsonContext : JsonSerializerContext
     {
     }
