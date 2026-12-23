@@ -103,6 +103,6 @@ redirected requests through the anonymous client.
 
 ## 许可与完成标准
 
-- 遵循根目录 [LICENSE](LICENSE) 的 GPLv3 许可，保留版权和第三方许可声明。分发 SDK 或衍生作品时，以 GPLv3 公开完整对应源码，并随分发物提供源码或获取途径。不得协助闭源再分发、隐藏来源或规避许可义务。
+- 遵循根目录 [LICENSE](LICENSE) 的 MIT 许可，保留版权和许可声明。分发 SDK 或衍生作品时，随分发物提供 LICENSE 文本。
 - MajdataPlay 的 xxlb（小小蓝白）形象、模型、美术与语音为 All Rights Reserved。不得将其用于 SDK、示例、测试、分发包或生成式 AI 输入。
 - 完成前检查 `git diff --check`、`git status --short` 和最终差异，包括新增文件。确认没有无关改动、生成物或敏感信息。最终说明列出修改内容、验证命令、结果和仍存在的限制。
