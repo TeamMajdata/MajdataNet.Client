@@ -4,7 +4,7 @@
 
 ## 项目概览
 
-MajdataNet.Client 是 MajdataNET 的独立 C# HTTP 客户端，供 MajdataPlay 和其他 .NET 应用使用。程序集名、NuGet 包 ID 和根命名空间均为 `MajdataNet.Client`。
+MajdataNet.Client 是 MajdataNET 的独立 C# HTTP 客户端，供 MajdataPlay 和其他 .NET 应用使用。程序集名和根命名空间均为 `MajdataNet.Client`，NuGet 包 ID 为 `TeamMajdata.MajdataNet.Client`。
 
 - 使用 **.NET 10 SDK** 开发。[客户端库](src/MajdataNet.Client/MajdataNet.Client.csproj) 面向 `netstandard2.1`，[xUnit 测试](tests/MajdataNet.Client.Tests/MajdataNet.Client.Tests.csproj) 面向 `net10.0`。使用新 API 前确认库的目标框架支持它。共享编译选项见 [Directory.Build.props](Directory.Build.props)。
 - [MajdataNet.Client.slnx](MajdataNet.Client.slnx) 和各 `.csproj` 是受版本控制的工程文件，直接用 `dotnet` 维护。构建 SDK 无需 Unity、游戏仓库、服务端源码或数据库。

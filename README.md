@@ -9,10 +9,10 @@ Build and test from this repository with the .NET 10 SDK.
 ```sh
 dotnet restore MajdataNet.Client.slnx
 dotnet test MajdataNet.Client.slnx -c Release
-dotnet pack src/MajdataNet.Client/MajdataNet.Client.csproj -c Release -o artifacts
+dotnet pack src/MajdataNet.Client/MajdataNet.Client.csproj -c Release --no-build -o artifacts
 ```
 
-Install the locally built package in a consumer, adding the absolute path of `artifacts` as a local NuGet source alongside nuget.org. Use the standard public NuGet feed for System.Text.Json and its dependencies. Alternatively, reference the SDK project directly.
+Install the locally built `TeamMajdata.MajdataNet.Client` package in a consumer, adding the absolute path of `artifacts` as a local NuGet source alongside nuget.org. Use the standard public NuGet feed for System.Text.Json and its dependencies. Alternatively, reference the SDK project directly.
 
 The API root includes the complete directory up to and including `api/`. A missing trailing slash is normalized. The client preserves path prefixes such as `/api3/`. Use one long-lived client per independent session.
 
@@ -288,6 +288,24 @@ Each row below represents one HTTP verb and route template, relative to the conf
 | `POST admin/event/applications/{applicationId}/reject` | `Admin.Applications.RejectAsync` |
 | `POST admin/messages/broadcast` | `Admin.Messages.BroadcastAsync` |
 | `POST admin/messages/notifications/{recipientId}` | `Admin.Messages.NotifyAsync` |
+
+## Publishing to NuGet.org
+
+[Publish to NuGet](https://github.com/TeamMajdata/MajdataNet.Client/blob/main/.github/workflows/publish-nuget.yml) runs when a new tag is pushed to GitHub. It accepts `v1.0.0`, `1.0.0` and prereleases such as `v1.1.0-rc.1`. The tag supplies the build and package version after removing an optional lowercase `v`. Use three numeric components without leading zeros and omit build metadata. Invalid tags fail before publishing. Branch pushes, moved tags and deleted tags do not publish.
+
+Configure one of the following in the repository or its `nuget` GitHub Actions environment. Limit publishing to `TeamMajdata.MajdataNet.Client` and allow new packages for the first release.
+
+- **[NuGet Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing)** (recommended). Set the GitHub Actions variable `NUGET_USER` to the NuGet.org profile name. On NuGet.org, create a GitHub policy for owner `TeamMajdata`, repository `MajdataNet.Client`, workflow file `publish-nuget.yml` and environment `nuget`.
+- **NuGet API key**. Leave `NUGET_USER` unset and store the scoped key in the GitHub Actions secret `NUGET_API_KEY`.
+
+Restrict who can create release tags and deploy to the `nuget` environment. Once the release commit contains the workflow, tag it with the next unpublished version and push that tag. For example, to release `1.0.0` use the following commands.
+
+```sh
+git tag v1.0.0
+git push origin refs/tags/v1.0.0
+```
+
+The build job runs the Release tests before packing the SDK. The publish job downloads that exact package from the workflow run. A retry skips an existing NuGet version. Use a new version tag to publish different contents.
 
 ## Unity
 
