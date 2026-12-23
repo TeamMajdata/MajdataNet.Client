@@ -37,6 +37,10 @@ The paths are relative to the configured API root.
 | `GET maichart/changes` | `Charts.GetChangesAsync` |
 | `POST maichart/info` | `Charts.GetInfosAsync` |
 | `GET maichart/{chartId}/info` | `Charts.GetInfoAsync` |
+| `GET maichart/{chartId}/interactsum` | `Interactions.GetSummaryAsync` |
+| `PUT maichart/{chartId}/vote` | `Interactions.SetVoteAsync` |
+| `GET maichart/{chartId}/comments` | `Interactions.GetCommentsAsync` |
+| `POST maichart/{chartId}/comments` | `Interactions.PostCommentAsync` |
 | `GET maiscore/leaderboard/chart/by-id/{chartId}` | `Scores.GetLeaderboardAsync` |
 | `POST maiscore/level/{levelHash}` | `Scores.SubmitAsync` |
 | `POST maichart/{chartId}/score` | `Scores.SubmitLegacyAsync` |

@@ -36,6 +36,9 @@ namespace MajdataNet.Client
         /// <summary>Gets chart metadata and synchronization operations.</summary>
         public ChartsApi Charts { get; }
 
+        /// <summary>Gets the chart discussion and voting operations.</summary>
+        public InteractionsApi Interactions { get; }
+
         /// <summary>Gets the score submission and leaderboard operations.</summary>
         public ScoresApi Scores { get; }
 
@@ -83,6 +86,7 @@ namespace MajdataNet.Client
             Account = new AccountApi(_foreground);
             Machine = new MachineApi(_foreground);
             Charts = new ChartsApi(_foreground);
+            Interactions = new InteractionsApi(_foreground);
             Scores = new ScoresApi(_foreground);
             Settings = new SettingsApi(_foreground);
             Files = new FilesApi(_foreground, downloadHttpClient);
