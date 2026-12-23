@@ -1,0 +1,10 @@
+#nullable enable
+namespace MajdataNet.Client.Tests.Support
+{
+    /// <summary>Provides stable synthetic identifiers and times for request assertions.</summary>
+    internal static class Samples
+    {
+        /// <summary>An ObjectId used for account, message and collection routes.</summary>
+        internal const string Id = "0123456789abcdef01234567";
+    }
+}

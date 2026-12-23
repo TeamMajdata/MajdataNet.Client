@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 #nullable enable
 namespace MajdataNet.Client
 {
-    /// <summary>Reads the identity of the configured API deployment.</summary>
+    /// <summary>Checks connectivity and reads the identity of the configured API deployment.</summary>
     public sealed class ServerApi
     {
         /// <summary>The sender for this group of endpoints.</summary>
@@ -27,6 +27,15 @@ namespace MajdataNet.Client
         public Task<ApiResult<ServerInfo>> GetInfoAsync(CancellationToken cancellationToken = default)
         {
             return _transport.GetAsync("info", ProtocolJsonContext.Default.ServerInfo, cancellationToken);
+        }
+
+        /// <summary>Checks connectivity to the configured service.</summary>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The pong status or a failure.</returns>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<ApiStatus>> PingAsync(CancellationToken cancellationToken = default)
+        {
+            return _transport.GetAsync("Ping", ProtocolJsonContext.Default.ApiStatus, cancellationToken);
         }
     }
 }

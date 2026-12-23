@@ -131,6 +131,40 @@ namespace MajdataNet.Client
             return _transport.SendEmptyAsync(request, HttpStatusCode.OK, cancellationToken);
         }
 
+        /// <summary>Unregisters the current cabinet and ends its delegated session.</summary>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The result of the removal.</returns>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult> UnregisterAsync(CancellationToken cancellationToken = default)
+        {
+            var request = _transport.Request(HttpMethod.Post, "machine/unregister");
+            return _transport.SendEmptyAsync(request, HttpStatusCode.OK, cancellationToken);
+        }
+
+        /// <summary>Reads the cabinet that would receive a pending grant.</summary>
+        /// <param name="requestId">The unescaped authorization identifier.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The grantee type and cabinet details.</returns>
+        /// <exception cref="ArgumentException">A required field is missing.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<MachineAuthorizationInfo>> GetAuthorizationInfoAsync(string requestId,
+            CancellationToken cancellationToken = default)
+        {
+            return _transport.GetAsync(AuthorizationPath("info", requestId), ProtocolJsonContext.Default.MachineAuthorizationInfo, cancellationToken);
+        }
+
+        /// <summary>Approves a cabinet authorization on behalf of the current signed-in account.</summary>
+        /// <param name="requestId">The authorization identifier after user confirmation.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>HTTP 200 for a new grant or 204 if the request was not newly granted.</returns>
+        /// <exception cref="ArgumentException">A required field is missing.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult> PermitAuthorizationAsync(string requestId, CancellationToken cancellationToken = default)
+        {
+            var request = _transport.Request(HttpMethod.Post, AuthorizationPath("permit", requestId));
+            return _transport.SendEmptyAsync(request, HttpStatusCode.OK, cancellationToken, HttpStatusCode.NoContent);
+        }
+
         /// <summary>Builds an authorization operation path.</summary>
         /// <param name="operation">The fixed action name.</param>
         /// <param name="requestId">The opaque request identifier.</param>

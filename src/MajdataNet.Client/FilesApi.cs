@@ -79,6 +79,15 @@ namespace MajdataNet.Client
             return _transport.Resolve($"maichart/{chartId:D}/video");
         }
 
+        /// <summary>Builds an avatar endpoint URI by username.</summary>
+        /// <param name="username">The unescaped account name.</param>
+        /// <returns>The absolute API URI.</returns>
+        /// <exception cref="ArgumentException">A required field is missing.</exception>
+        public Uri GetAccountIconUri(string username)
+        {
+            return _transport.Resolve("account/icon?username=" + Uri.EscapeDataString(ApiInput.Text(username, nameof(username))));
+        }
+
         /// <summary>Opens an avatar without decoding it as an engine-specific image.</summary>
         /// <param name="avatarId">The unescaped avatar identifier.</param>
         /// <param name="cancellationToken">Cancels opening the stream.</param>
@@ -138,6 +147,18 @@ namespace MajdataNet.Client
             CancellationToken cancellationToken = default)
         {
             return OpenAsync(GetVideoUri(chartId), range, cancellationToken);
+        }
+
+        /// <summary>Opens the avatar of a named account.</summary>
+        /// <param name="username">The unescaped account name.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>A caller-owned download or a failure.</returns>
+        /// <exception cref="ArgumentException">A required field is missing.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<ResourceDownload>> OpenAccountIconAsync(string username,
+            CancellationToken cancellationToken = default)
+        {
+            return OpenAsync(GetAccountIconUri(username), null, cancellationToken);
         }
 
         /// <summary>Follows file redirects using new anonymous requests and retains only the requested range.</summary>

@@ -1,6 +1,6 @@
 # MajdataNet.Client
 
-A standalone .NET Standard 2.1 client for the 31 MajdataNET HTTP operations used by MajdataPlay. The SDK uses `HttpClient`, `CancellationToken` and System.Text.Json source generation in metadata mode. It has no Unity or backend project references.
+A standalone .NET Standard 2.1 client for MajdataNET. The SDK uses `HttpClient`, `CancellationToken` and System.Text.Json source generation in metadata mode. It has no Unity or backend project references.
 
 ## Getting started
 
@@ -62,7 +62,7 @@ For QR sign-in, register the cabinet, call `RequestAuthorizationAsync` and displ
 
 ## Files
 
-The five `Files.Get*Uri` helpers construct addresses without sending requests. The `Open*Async` methods stream the final response and support server redirects. Chart resource methods accept a byte range. A resume caller should check for HTTP 206 and examine `ContentRange` before appending data. The service's `hash` response header is SHA-256 in Base64. The chart resource metadata uses hexadecimal digests. The caller owns file verification, caching and persistence.
+The `Files.Get*Uri` helpers construct addresses without sending requests. The `Open*Async` methods stream the final response and support server redirects. Chart resource methods accept a byte range. A resume caller should check for HTTP 206 and examine `ContentRange` before appending data. The service's `hash` response header is SHA-256 in Base64. The chart resource metadata uses hexadecimal digests. The caller owns file verification, caching and persistence.
 
 ```csharp
 var result = await client.Files.OpenTrackAsync(chartId, cancellationToken: cancellationToken);
@@ -82,16 +82,30 @@ The following paths are relative to the configured API root. Request and respons
 | HTTP method and path | Client member |
 | --- | --- |
 | `GET info` | `Server.GetInfoAsync` |
+| `GET Ping` | `Server.PingAsync` |
 | `POST account/Login` | `Account.LoginAsync` |
 | `GET account/profile` | `Account.GetProfileAsync` |
 | `GET account/scores` | `Account.GetScoresAsync` |
 | `GET account/favorite/collection/list` | `Account.GetFavoritesAsync` |
 | `POST account/logout` | `Account.LogoutAsync` |
+| `GET account/recent` | `Account.GetRecentAsync` |
+| `GET account/session` | `Account.GetSessionAsync` |
+| `GET account/sessions` | `Account.GetSessionsAsync` |
+| `POST account/password-reset/request` | `Account.RequestPasswordResetAsync` |
+| `POST account/password-reset/confirm` | `Account.ConfirmPasswordResetAsync` |
+| `POST account/profile` | `Account.UpdateProfileAsync` |
+| `POST account/register` | `Account.RegisterAsync` |
+| `POST challenge/email` | `Account.RequestEmailChallengeAsync` |
+| `GET account/gamesetting` | `Settings.GetRawAsync` |
+| `POST account/gamesetting` | `Settings.SaveRawAsync` |
 | `POST machine/register` | `Machine.RegisterAsync` |
 | `GET machine/info` | `Machine.GetInfoAsync` |
 | `POST machine/auth/request` | `Machine.RequestAuthorizationAsync` |
 | `GET machine/auth/check` | `Machine.CheckAuthorizationAsync` |
 | `POST machine/auth/revoke` | `Machine.RevokeAuthorizationAsync` |
+| `POST machine/unregister` | `Machine.UnregisterAsync` |
+| `GET machine/auth/info` | `Machine.GetAuthorizationInfoAsync` |
+| `POST machine/auth/permit` | `Machine.PermitAuthorizationAsync` |
 | `GET maichart/list` | `Charts.ListAsync` |
 | `GET maichart/changes` | `Charts.GetChangesAsync` |
 | `POST maichart/info` | `Charts.GetInfosAsync` |
@@ -103,8 +117,6 @@ The following paths are relative to the configured API root. Request and respons
 | `GET maiscore/leaderboard/chart/by-id/{chartId}` | `Scores.GetLeaderboardAsync` |
 | `POST maiscore/level/{levelHash}` | `Scores.SubmitAsync` |
 | `POST maichart/{chartId}/score` | `Scores.SubmitLegacyAsync` |
-| `GET account/gamesetting` | `Settings.GetRawAsync` |
-| `POST account/gamesetting` | `Settings.SaveRawAsync` |
 | `GET recommend/feed` | `Recommendations.GetFeedAsync` |
 | `POST recommend/impressions` | `Recommendations.ReportImpressionsAsync` |
 | `GET avatar/{avatarId}` | `Files.OpenAvatarAsync` |
@@ -112,6 +124,7 @@ The following paths are relative to the configured API root. Request and respons
 | `GET maichart/{chartId}/track` | `Files.OpenTrackAsync` |
 | `GET maichart/{chartId}/image` | `Files.OpenImageAsync` |
 | `GET maichart/{chartId}/video` | `Files.OpenVideoAsync` |
+| `GET account/icon` | `Files.OpenAccountIconAsync` |
 
 ## Unity
 

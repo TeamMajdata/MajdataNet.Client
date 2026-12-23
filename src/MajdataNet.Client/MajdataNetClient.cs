@@ -24,16 +24,19 @@ namespace MajdataNet.Client
         /// <summary>Gets the API root, including the deployment prefix and a trailing slash.</summary>
         public Uri ApiRoot { get; }
 
-        /// <summary>Gets the server identity operations.</summary>
+        /// <summary>Gets the server identity and connectivity operations.</summary>
         public ServerApi Server { get; }
 
         /// <summary>Gets the account and session operations.</summary>
         public AccountApi Account { get; }
 
+        /// <summary>Gets settings document operations.</summary>
+        public SettingsApi Settings { get; }
+
         /// <summary>Gets cabinet registration and delegated authorization operations.</summary>
         public MachineApi Machine { get; }
 
-        /// <summary>Gets chart metadata and synchronization operations.</summary>
+        /// <summary>Gets chart metadata, synchronization and management operations.</summary>
         public ChartsApi Charts { get; }
 
         /// <summary>Gets the chart discussion and voting operations.</summary>
@@ -42,10 +45,7 @@ namespace MajdataNet.Client
         /// <summary>Gets the score submission and leaderboard operations.</summary>
         public ScoresApi Scores { get; }
 
-        /// <summary>Gets settings document operations.</summary>
-        public SettingsApi Settings { get; }
-
-        /// <summary>Gets personal feed and impression operations.</summary>
+        /// <summary>Gets personal feed, related chart and impression operations.</summary>
         public RecommendationsApi Recommendations { get; }
 
         /// <summary>Gets resource URIs and streaming downloads.</summary>
@@ -87,11 +87,11 @@ namespace MajdataNet.Client
 
             Server = new ServerApi(_foreground);
             Account = new AccountApi(_foreground);
+            Settings = new SettingsApi(_foreground);
             Machine = new MachineApi(_foreground);
             Charts = new ChartsApi(_foreground);
             Interactions = new InteractionsApi(_foreground);
             Scores = new ScoresApi(_foreground);
-            Settings = new SettingsApi(_foreground);
             Recommendations = new RecommendationsApi(_background);
             Files = new FilesApi(_foreground, downloadHttpClient);
         }
