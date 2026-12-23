@@ -107,7 +107,7 @@ namespace MajdataNet.Client.Tests
             session.Api.Enqueue(HttpStatusCode.Conflict, """{"code":40002,"message":"No room"}""");
             var result = await session.Client.ChartTransfers.OfferAsync(TestSession.ChartId, Samples.Id, true, "sample");
             Assert.Equal(HttpStatusCode.Conflict, result.StatusCode);
-            Assert.Equal(ApiCodes.TooManyElements, result.Error!.Code);
+            Assert.Equal(ApiReturnCode.TooManyElements, result.Error!.Code);
             Assert.False(result.Error.OutcomeUnknown);
             Assert.Single(session.Api.Requests);
         }
@@ -134,7 +134,7 @@ namespace MajdataNet.Client.Tests
             using var session = new TestSession();
             session.Api.Enqueue(HttpStatusCode.NotFound, "13", "text/plain");
             var result = await session.Client.Collections.GetHashesAsync(Samples.Id);
-            Assert.Equal(13, result.Error!.Code);
+            Assert.Equal((ApiReturnCode)13, result.Error!.Code);
             Assert.Equal(HttpStatusCode.NotFound, result.StatusCode);
         }
 
@@ -162,7 +162,7 @@ namespace MajdataNet.Client.Tests
             using var session = new TestSession();
             session.Api.Enqueue(HttpStatusCode.Forbidden, """{"code":60002,"message":"Permission denied"}""");
             var result = await session.Client.Admin.Users.GetAsync("demo");
-            Assert.Equal(ApiCodes.PermissionDenied, result.Error!.Code);
+            Assert.Equal(ApiReturnCode.PermissionDenied, result.Error!.Code);
             Assert.Null(result.Value);
         }
     }

@@ -86,6 +86,12 @@ namespace MajdataNet.Client.Tests
         [InlineData("{\"code\":\"40499\",\"message\":\"old\"}", 40499, "old")]
         [InlineData("{\"code\":null,\"message\":\"none\"}", null, "none")]
         [InlineData("{\"code\":0,\"message\":\"legacy\"}", 0, "legacy")]
+        [InlineData("{\"code\":\"-114514\",\"message\":\"failed\"}", -114514, "failed")]
+        [InlineData("{\"code\":\"69012\",\"message\":\"future\"}", 69012, "future")]
+        [InlineData("{\"code\":\"NotLoggedIn\"}", null, "Bad Request")]
+        [InlineData("{\"code\":2147483648}", null, "Bad Request")]
+        [InlineData("\"-2147483648\"", int.MinValue, "-2147483648")]
+        [InlineData("2147483647", int.MaxValue, "2147483647")]
         [InlineData("{\"title\":\"Invalid\"}", null, "Invalid")]
         [InlineData("<h1>error</h1>", null, "Bad Request")]
         public async Task PreservesErrorVariants(string? body, int? code, string message)
@@ -96,7 +102,7 @@ namespace MajdataNet.Client.Tests
             Assert.False(result.IsSuccess);
             Assert.Equal(HttpStatusCode.BadRequest, result.StatusCode);
             Assert.Equal(ApiErrorKind.Http, result.Error!.Kind);
-            Assert.Equal(code, result.Error.Code);
+            Assert.Equal((ApiReturnCode?)code, result.Error.Code);
             Assert.Equal(message, result.Error.Message);
             Assert.Null(result.Value);
         }
@@ -153,6 +159,7 @@ namespace MajdataNet.Client.Tests
             var timeout = await session.Client.Server.GetInfoAsync();
             Assert.Equal(ApiErrorKind.Timeout, timeout.Error!.Kind);
             Assert.Null(timeout.StatusCode);
+            Assert.Null(timeout.Error.Code);
             session.Api.Respond = (_, _) => throw new HttpRequestException("not for diagnostics");
             var unavailable = await session.Client.Server.GetInfoAsync();
             Assert.Equal(ApiErrorKind.Transport, unavailable.Error!.Kind);

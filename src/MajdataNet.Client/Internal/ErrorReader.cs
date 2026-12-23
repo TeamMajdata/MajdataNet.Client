@@ -80,17 +80,17 @@ namespace MajdataNet.Client.Internal
 
         /// <summary>Reads either numeric codes or their legacy decimal string representation.</summary>
         /// <param name="element">The value to inspect.</param>
-        /// <returns>A code, or null when the value is not a signed integer.</returns>
-        private static int? ReadCode(JsonElement element)
+        /// <returns>The business code, including unnamed values, or null for an invalid integer.</returns>
+        private static ApiReturnCode? ReadCode(JsonElement element)
         {
             if (element.ValueKind == JsonValueKind.Number && element.TryGetInt32(out var number))
             {
-                return number;
+                return (ApiReturnCode)number;
             }
             if (element.ValueKind == JsonValueKind.String
                 && int.TryParse(element.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out number))
             {
-                return number;
+                return (ApiReturnCode)number;
             }
             return null;
         }

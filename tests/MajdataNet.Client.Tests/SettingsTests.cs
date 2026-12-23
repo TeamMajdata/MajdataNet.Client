@@ -65,7 +65,7 @@ namespace MajdataNet.Client.Tests
             session.Api.Enqueue(HttpStatusCode.OK).Content = new ByteArrayContent([0xc0, 0xaf]);
             var result = await session.Client.Settings.GetRawAsync();
             Assert.Null(result.Value);
-            Assert.Equal(60000, result.Error!.Code);
+            Assert.Equal(ApiReturnCode.NotLoggedIn, result.Error!.Code);
             var malformed = await session.Client.Settings.GetRawAsync();
             Assert.Equal(ApiErrorKind.InvalidResponse, malformed.Error!.Kind);
         }

@@ -150,7 +150,7 @@ namespace MajdataNet.Client.Tests
             using var session = new TestSession();
             session.Background.Enqueue(HttpStatusCode.Forbidden, """{"code":60002}""");
             var result = await session.Client.Recommendations.GetFeedForUserAsync(Samples.Id, RecommendationSource.Feed);
-            Assert.Equal(ApiCodes.PermissionDenied, result.Error!.Code);
+            Assert.Equal(ApiReturnCode.PermissionDenied, result.Error!.Code);
             session.Background.Single(HttpMethod.Get,
                 "/api3/api/recommend/feed?userId=0123456789abcdef01234567&source=feed&page=0&pageSize=30");
             Assert.Empty(session.Api.Requests);

@@ -173,7 +173,7 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
             Assert.Null(missing.Value);
             Assert.Equal(HttpStatusCode.RequestedRangeNotSatisfiable, invalidRange.StatusCode);
-            Assert.Equal(40000, invalidRange.Error!.Code);
+            Assert.Equal(ApiReturnCode.InvalidValue, invalidRange.Error!.Code);
             Assert.Equal(ApiErrorKind.InvalidResponse, malformed.Error!.Kind);
         }
 

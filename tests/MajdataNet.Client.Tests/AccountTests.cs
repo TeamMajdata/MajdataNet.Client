@@ -39,27 +39,28 @@ namespace MajdataNet.Client.Tests
             Assert.Contains("name=challengeCode\r\n\r\n123456", body);
         }
 
-        /// <summary>Checks raw codes, including the legacy zero and a future code.</summary>
+        /// <summary>Checks typed login denials and preserves legacy and unknown wire values.</summary>
         /// <param name="status">HTTP denial status.</param>
         /// <param name="code">Raw code returned by the service.</param>
+        /// <param name="expected">The business code exposed to the caller.</param>
         /// <returns>The completed assertion task.</returns>
         [Theory]
-        [InlineData(401, 60003)]
-        [InlineData(403, 60001)]
-        [InlineData(403, 60004)]
-        [InlineData(403, 60005)]
-        [InlineData(403, 0)]
-        [InlineData(403, 11)]
-        [InlineData(403, 12)]
-        [InlineData(403, 69012)]
-        public async Task LoginPreservesBusinessDenials(int status, int code)
+        [InlineData(401, 60003, ApiReturnCode.InvalidCredentials)]
+        [InlineData(403, 60001, ApiReturnCode.AlreadyLoggedIn)]
+        [InlineData(403, 60004, ApiReturnCode.LoginFailedPendingVerification)]
+        [InlineData(403, 60005, ApiReturnCode.LoginFailedUserBanned)]
+        [InlineData(403, 0, (ApiReturnCode)0)]
+        [InlineData(403, 11, (ApiReturnCode)11)]
+        [InlineData(403, 12, (ApiReturnCode)12)]
+        [InlineData(403, 69012, (ApiReturnCode)69012)]
+        public async Task LoginPreservesBusinessDenials(int status, int code, ApiReturnCode expected)
         {
             using var session = new TestSession();
             session.Api.Enqueue((HttpStatusCode)status, $$"""{"code":{{code}},"message":"denied"}""");
             var result = await session.Client.Account.LoginAsync(new LoginRequest("user", "prepared"));
             Assert.False(result.IsSuccess);
             Assert.Equal((HttpStatusCode)status, result.StatusCode);
-            Assert.Equal(code, result.Error!.Code);
+            Assert.Equal(expected, result.Error!.Code);
             Assert.Equal("denied", result.Error.Message);
             var request = Assert.Single(session.Api.Requests);
             Assert.DoesNotContain("challenge", request.Body);

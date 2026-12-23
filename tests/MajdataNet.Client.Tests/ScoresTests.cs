@@ -123,6 +123,7 @@ namespace MajdataNet.Client.Tests
         [InlineData(404, "{\"code\":40499}", true)]
         [InlineData(404, "{\"code\":\"40499\"}", true)]
         [InlineData(404, "{\"code\":40400}", false)]
+        [InlineData(404, "{\"code\":0}", false)]
         [InlineData(404, "{\"code\":13}", false)]
         [InlineData(404, "{\"code\":49999}", false)]
         [InlineData(400, "{\"code\":40000}", false)]

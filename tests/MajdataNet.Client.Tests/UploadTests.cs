@@ -89,7 +89,7 @@ namespace MajdataNet.Client.Tests
             using var source = new MemoryStream(new byte[] { 1, 2, 3 });
             session.Api.Enqueue(HttpStatusCode.RequestEntityTooLarge, """{"code":41300,"message":"too large"}""");
             var result = await session.Client.Events.UploadImageAsync(new UploadFile("image.webp", source));
-            Assert.Equal(ApiCodes.PayloadTooLarge, result.Error!.Code);
+            Assert.Equal(ApiReturnCode.PayloadTooLarge, result.Error!.Code);
             Assert.False(result.Error.OutcomeUnknown);
             Assert.True(source.CanRead);
             Assert.Single(session.Api.Requests);

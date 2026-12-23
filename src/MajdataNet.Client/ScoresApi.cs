@@ -126,7 +126,7 @@ namespace MajdataNet.Client
                 throw new ArgumentNullException(nameof(result));
             }
             return result.StatusCode is HttpStatusCode.MethodNotAllowed or HttpStatusCode.NotImplemented
-                || (result.StatusCode == HttpStatusCode.NotFound && result.Error?.Code is null or ApiCodes.ApiNotSupported);
+                || (result.StatusCode == HttpStatusCode.NotFound && result.Error?.Code is null or ApiReturnCode.ApiNotSupported);
         }
 
         /// <summary>Checks the basic numeric constraints common to both submission bodies.</summary>

@@ -42,7 +42,7 @@ namespace MajdataNet.Client.Tests
             session.Api.Enqueue(HttpStatusCode.OK, """{"name":"another"}""");
             var missing = await session.Client.Machine.GetInfoAsync();
             Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
-            Assert.Equal(-114514, missing.Error!.Code);
+            Assert.Equal(ApiReturnCode.Error, missing.Error!.Code);
             session.Api.Single(HttpMethod.Get, "/api3/api/machine/info");
             var another = await session.Client.Machine.GetInfoAsync("111111111111111111111111");
             Assert.Equal("another", another.Value!.Name);

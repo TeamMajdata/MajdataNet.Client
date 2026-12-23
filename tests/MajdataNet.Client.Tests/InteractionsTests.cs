@@ -107,7 +107,7 @@ namespace MajdataNet.Client.Tests
             var response = session.Api.Enqueue(HttpStatusCode.TooManyRequests, """{"code":42900}""");
             response.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromSeconds(60));
             var result = await session.Client.Interactions.PostCommentAsync(TestSession.ChartId, "text");
-            Assert.Equal(ApiCodes.TooManyRequests, result.Error!.Code);
+            Assert.Equal(ApiReturnCode.TooManyRequests, result.Error!.Code);
             Assert.Equal(TimeSpan.FromSeconds(60), result.RetryAfter!.Delta);
             Assert.False(result.Error.OutcomeUnknown);
             Assert.Single(session.Api.Requests);
