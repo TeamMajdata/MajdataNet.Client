@@ -4,11 +4,14 @@
     <RootNamespace>MajdataNet.Client</RootNamespace>
     <AssemblyName>MajdataNet.Client</AssemblyName>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <PackageId>MajdataNet.Client</PackageId>
+    <PackageId>TeamMajdata.$(AssemblyName)</PackageId>
     <Version>1.0.0</Version>
     <Description>Typed HTTP client for the MajdataNET API, including game, organizer and administrator operations.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <Authors>TeamMajdata</Authors>
+    <Company>Majdata</Company>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
   </PropertyGroup>
 
   <ItemGroup>
