@@ -24,6 +24,9 @@ namespace MajdataNet.Client.Internal
     [JsonSerializable(typeof(MachineInfo))]
     [JsonSerializable(typeof(AuthorizationRequest))]
     [JsonSerializable(typeof(AuthorizationCheck))]
+    [JsonSerializable(typeof(ScoreRequest))]
+    [JsonSerializable(typeof(LegacyScoreRequest))]
+    [JsonSerializable(typeof(ChartLeaderboard))]
     [JsonSerializable(typeof(SettingsReceipt))]
     internal sealed partial class ProtocolJsonContext : JsonSerializerContext
     {

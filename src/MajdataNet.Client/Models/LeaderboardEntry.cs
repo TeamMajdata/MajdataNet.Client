@@ -1,0 +1,21 @@
+using System;
+
+#nullable enable
+namespace MajdataNet.Client.Models
+{
+    /// <summary>Describes one player on a chart leaderboard.</summary>
+    public sealed class LeaderboardEntry
+    {
+        /// <summary>Gets or sets the public player profile.</summary>
+        public UserProfile Player { get; set; } = new();
+
+        /// <summary>Gets or sets the DX accuracy percentage.</summary>
+        public double Acc { get; set; }
+
+        /// <summary>Gets or sets the combo grade.</summary>
+        public ComboState ComboState { get; set; }
+
+        /// <summary>Gets or sets the timestamp associated with the score.</summary>
+        public DateTimeOffset Timestamp { get; set; }
+    }
+}
