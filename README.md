@@ -118,6 +118,15 @@ The following paths are relative to the configured API root. Request and respons
 | `GET maichart/changes` | `Charts.GetChangesAsync` |
 | `POST maichart/info` | `Charts.GetInfosAsync` |
 | `GET maichart/{chartId}/info` | `Charts.GetInfoAsync` |
+| `GET maichart/hash-status` | `Charts.GetHashStatusAsync` |
+| `GET maichart/{chartId}/radar` | `Charts.GetRadarAsync` |
+| `GET maichart/{chartId}/summary` | `Charts.GetSummaryAsync` |
+| `POST maichart/delete` | `Charts.DeleteAsync` |
+| `POST maichart/upload` | `Charts.UploadAsync` |
+| `PUT maichart/{chartId}/tags` | `Charts.ReplaceTagsAsync` |
+| `PATCH maichart/{chartId}/tags` | `Charts.PatchTagsAsync` |
+| `PUT maichart/{chartId}/publictags` | `Charts.ReplacePublicTagsAsync` |
+| `PATCH maichart/{chartId}/publictags` | `Charts.PatchPublicTagsAsync` |
 | `GET maichart/{chartId}/interactsum` | `Interactions.GetSummaryAsync` |
 | `PUT maichart/{chartId}/vote` | `Interactions.SetVoteAsync` |
 | `GET maichart/{chartId}/comments` | `Interactions.GetCommentsAsync` |
@@ -127,6 +136,7 @@ The following paths are relative to the configured API root. Request and respons
 | `POST maichart/{chartId}/score` | `Scores.SubmitLegacyAsync` |
 | `GET recommend/feed` | `Recommendations.GetFeedAsync` |
 | `POST recommend/impressions` | `Recommendations.ReportImpressionsAsync` |
+| `GET recommend/song` | `Recommendations.GetRelatedAsync` |
 | `GET avatar/{avatarId}` | `Files.OpenAvatarAsync` |
 | `GET maichart/{chartId}/chart` | `Files.OpenChartAsync` |
 | `GET maichart/{chartId}/track` | `Files.OpenTrackAsync` |

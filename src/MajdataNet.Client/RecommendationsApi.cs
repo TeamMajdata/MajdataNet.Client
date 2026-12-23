@@ -45,23 +45,24 @@ namespace MajdataNet.Client
         public Task<ApiResult<Chart[]>> GetFeedAsync(RecommendationSource source, int page, int pageSize,
             CancellationToken cancellationToken = default)
         {
-            if (source == RecommendationSource.Related)
-            {
-                throw new ArgumentOutOfRangeException(nameof(source));
-            }
-            if (page is < 0 or > 100)
-            {
-                throw new ArgumentOutOfRangeException(nameof(page));
-            }
-            if (pageSize is < 1 or > 100)
-            {
-                throw new ArgumentOutOfRangeException(nameof(pageSize));
-            }
-            var path = new QueryString("recommend/feed");
-            path.Add("source", SourceName(source));
-            path.Add("page", page);
-            path.Add("pageSize", pageSize);
-            return _transport.GetAsync(path.ToString(), ProtocolJsonContext.Default.Charts, cancellationToken);
+            return ReadFeedAsync(source, page, pageSize, null, cancellationToken);
+        }
+
+        /// <summary>Requests a feed while asking the server to verify the signed-in account ID.</summary>
+        /// <param name="userId">The expected account ID. The service rejects a different account.</param>
+        /// <param name="source">The game or web feed.</param>
+        /// <param name="page">A zero-based page number up to 100.</param>
+        /// <param name="pageSize">A page size from one through 100.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The matching feed or a failure if the session belongs to another account.</returns>
+        /// <exception cref="ArgumentException">The user ID, source or paging parameters are invalid.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<Chart[]>> GetFeedForUserAsync(string userId,
+            RecommendationSource source = RecommendationSource.PlayFeed, int page = 0, int pageSize = 30,
+            CancellationToken cancellationToken = default)
+        {
+            ApiInput.Text(userId, nameof(userId));
+            return ReadFeedAsync(source, page, pageSize, userId, cancellationToken);
         }
 
         /// <summary>Reports one batch of game feed impressions.</summary>
@@ -97,6 +98,58 @@ namespace MajdataNet.Client
             var content = ApiJson.Content(report, ProtocolJsonContext.Default.ImpressionReport);
             var request = _transport.Request(HttpMethod.Post, "recommend/impressions", content);
             return _transport.SendEmptyAsync(request, HttpStatusCode.NoContent, cancellationToken);
+        }
+
+        /// <summary>Lists charts related to a source chart.</summary>
+        /// <param name="hash">The original Base64 chart hash, without URL encoding.</param>
+        /// <param name="limit">The requested limit from one through fifty.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>Related charts in recommendation order or an error.</returns>
+        /// <exception cref="ArgumentException">The hash is blank or the limit is invalid.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<Chart[]>> GetRelatedAsync(string hash, int limit = 20,
+            CancellationToken cancellationToken = default)
+        {
+            if (limit is < 1 or > 50)
+            {
+                throw new ArgumentOutOfRangeException(nameof(limit));
+            }
+            var path = new QueryString("recommend/song");
+            path.Add("hash", ApiInput.Text(hash, nameof(hash)));
+            path.Add("limit", limit);
+            return _transport.GetAsync(path.ToString(), ProtocolJsonContext.Default.Charts, cancellationToken);
+        }
+
+        /// <summary>Builds a feed request with an optional expected account identifier.</summary>
+        /// <param name="source">The game or web feed.</param>
+        /// <param name="page">The zero-based page number.</param>
+        /// <param name="pageSize">The requested page size.</param>
+        /// <param name="userId">The account to verify or null for the current session.</param>
+        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <returns>The matching charts or a failure.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">The source or paging parameters are invalid.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        private Task<ApiResult<Chart[]>> ReadFeedAsync(RecommendationSource source, int page, int pageSize,
+            string? userId, CancellationToken cancellationToken)
+        {
+            if (source == RecommendationSource.Related)
+            {
+                throw new ArgumentOutOfRangeException(nameof(source));
+            }
+            if (page is < 0 or > 100)
+            {
+                throw new ArgumentOutOfRangeException(nameof(page));
+            }
+            if (pageSize is < 1 or > 100)
+            {
+                throw new ArgumentOutOfRangeException(nameof(pageSize));
+            }
+            var path = new QueryString("recommend/feed");
+            path.Add("userId", userId);
+            path.Add("source", SourceName(source));
+            path.Add("page", page);
+            path.Add("pageSize", pageSize);
+            return _transport.GetAsync(path.ToString(), ProtocolJsonContext.Default.Charts, cancellationToken);
         }
 
         /// <summary>Converts a surface to the same wire value in queries and request bodies.</summary>

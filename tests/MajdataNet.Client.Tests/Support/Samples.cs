@@ -6,5 +6,8 @@ namespace MajdataNet.Client.Tests.Support
     {
         /// <summary>An ObjectId used for account, message and collection routes.</summary>
         internal const string Id = "0123456789abcdef01234567";
+
+        /// <summary>A Base64 chart hash containing all reserved characters used by the format.</summary>
+        internal const string Hash = "u/+9gjE3eW1Xv+7aHzaQ0w==";
     }
 }

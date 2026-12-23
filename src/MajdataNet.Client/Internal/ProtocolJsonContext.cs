@@ -48,6 +48,10 @@ namespace MajdataNet.Client.Internal
     [JsonSerializable(typeof(CreateCollectionRequest))]
     [JsonSerializable(typeof(CollectionUpdate))]
     [JsonSerializable(typeof(CollectionUpdateResult))]
+    [JsonSerializable(typeof(Chart))]
+    [JsonSerializable(typeof(ChartHashStatus))]
+    [JsonSerializable(typeof(ChartRadar))]
+    [JsonSerializable(typeof(TagChanges))]
     internal sealed partial class ProtocolJsonContext : JsonSerializerContext
     {
     }

@@ -2,7 +2,6 @@ using MajdataNet.Client.Internal;
 using MajdataNet.Client.Models;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
@@ -12,7 +11,7 @@ using System.Threading.Tasks;
 #nullable enable
 namespace MajdataNet.Client
 {
-    /// <summary>Queries the chart catalog, file metadata and synchronization windows.</summary>
+    /// <summary>Queries and manages the chart catalog, uploads, synchronization and tags.</summary>
     public sealed class ChartsApi
     {
         /// <summary>The sender for this group of endpoints.</summary>
@@ -199,11 +198,153 @@ namespace MajdataNet.Client
         public Task<ApiResult<ChartChanges>> GetChangesAsync(DateTimeOffset from, DateTimeOffset? to,
             CancellationToken cancellationToken = default)
         {
-            const string Format = "yyyy-MM-dd'T'HH:mm:ss.fff'Z'";
             var path = new QueryString("maichart/changes");
-            path.Add("from", from.UtcDateTime.ToString(Format, CultureInfo.InvariantCulture));
-            path.Add("to", to?.UtcDateTime.ToString(Format, CultureInfo.InvariantCulture));
+            path.Add("from", ApiInput.Timestamp(from));
+            path.Add("to", to is { } upperBound ? ApiInput.Timestamp(upperBound) : null);
             return _transport.GetAsync(path.ToString(), ProtocolJsonContext.Default.ChartChanges, cancellationToken);
+        }
+
+        /// <summary>Checks a chart hash and its history.</summary>
+        /// <param name="hash">The original Base64 chart hash, without URL encoding.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The existence flags and current chart or an error.</returns>
+        /// <exception cref="ArgumentException">The hash is blank.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<ChartHashStatus>> GetHashStatusAsync(string hash,
+            CancellationToken cancellationToken = default)
+        {
+            var path = new QueryString("maichart/hash-status");
+            path.Add("hash", ApiInput.Text(hash, nameof(hash)));
+            return _transport.GetAsync(path.ToString(), ProtocolJsonContext.Default.ChartHashStatus, cancellationToken);
+        }
+
+        /// <summary>Reads the catalog entry for a single chart.</summary>
+        /// <param name="chartId">The chart identifier.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The matching chart or an error.</returns>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<Chart>> GetSummaryAsync(Guid chartId, CancellationToken cancellationToken = default)
+        {
+            return _transport.GetAsync($"maichart/{chartId:D}/summary", ProtocolJsonContext.Default.Chart, cancellationToken);
+        }
+
+        /// <summary>Reads difficulty-specific radar features and the fitted constant.</summary>
+        /// <param name="chartId">The chart identifier.</param>
+        /// <param name="chartLevel">The difficulty index from zero through six.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The ordered features or an error.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">The difficulty is outside the supported range.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<ChartRadar>> GetRadarAsync(Guid chartId, int chartLevel,
+            CancellationToken cancellationToken = default)
+        {
+            if (chartLevel is < 0 or > 6)
+            {
+                throw new ArgumentOutOfRangeException(nameof(chartLevel));
+            }
+            var path = new QueryString($"maichart/{chartId:D}/radar");
+            path.Add("chartLevel", chartLevel);
+            return _transport.GetAsync(path.ToString(), ProtocolJsonContext.Default.ChartRadar, cancellationToken);
+        }
+
+        /// <summary>Uploads one chart using the service’s named multipart files.</summary>
+        /// <param name="files">The files to stream from their current positions.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The service’s text acknowledgement or a failure. A successful response has no chart ID.</returns>
+        /// <exception cref="ArgumentNullException">The files are null.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<string>> UploadAsync(ChartUpload files, CancellationToken cancellationToken = default)
+        {
+            ApiInput.Required(files, nameof(files));
+            var form = new MultipartFormDataContent();
+            UploadContent.Add(form, "formfiles", files.Chart, cancellationToken);
+            UploadContent.Add(form, "formfiles", files.Image, cancellationToken);
+            UploadContent.Add(form, "formfiles", files.Track, cancellationToken);
+            if (files.Video is { } video)
+            {
+                UploadContent.Add(form, "formfiles", video, cancellationToken);
+            }
+            var request = _transport.Request(HttpMethod.Post, "maichart/upload", form);
+            return _transport.SendTextAsync(request, cancellationToken);
+        }
+
+        /// <summary>Deletes a chart owned by the current account.</summary>
+        /// <param name="chartId">The chart identifier.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The deletion outcome.</returns>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult> DeleteAsync(Guid chartId, CancellationToken cancellationToken = default)
+        {
+            var request = _transport.Request(HttpMethod.Post, $"maichart/delete?chartId={chartId:D}");
+            return _transport.SendEmptyAsync(request, HttpStatusCode.OK, cancellationToken);
+        }
+
+        /// <summary>Replaces all uploader tags in the supplied order.</summary>
+        /// <param name="chartId">The chart identifier.</param>
+        /// <param name="tags">The complete list, or an empty array to clear the tags.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The normalized list after the change or an error.</returns>
+        /// <exception cref="ArgumentNullException">The tag list is null.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<string[]>> ReplaceTagsAsync(Guid chartId, string[] tags,
+            CancellationToken cancellationToken = default)
+        {
+            ApiInput.Required(tags, nameof(tags));
+            var json = ProtocolJsonContext.Default;
+            var content = ApiJson.Content(tags, json.Strings);
+            var request = _transport.Request(HttpMethod.Put, $"maichart/{chartId:D}/tags", content);
+            return _transport.SendJsonAsync(request, json.Strings, cancellationToken);
+        }
+
+        /// <summary>Adds and removes individual uploader tags.</summary>
+        /// <param name="chartId">The chart identifier.</param>
+        /// <param name="changes">The tags to add or remove.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The normalized list after the change or an error.</returns>
+        /// <exception cref="ArgumentNullException">The changes are null.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<string[]>> PatchTagsAsync(Guid chartId, TagChanges changes,
+            CancellationToken cancellationToken = default)
+        {
+            ApiInput.Required(changes, nameof(changes));
+            var json = ProtocolJsonContext.Default;
+            var content = ApiJson.Content(changes, json.TagChanges);
+            var request = _transport.Request(ApiTransport.PatchMethod, $"maichart/{chartId:D}/tags", content);
+            return _transport.SendJsonAsync(request, json.Strings, cancellationToken);
+        }
+
+        /// <summary>Replaces all community tags in the supplied order.</summary>
+        /// <param name="chartId">The chart identifier.</param>
+        /// <param name="tags">The complete list, or an empty array to clear the tags.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The normalized list after the change or an error.</returns>
+        /// <exception cref="ArgumentNullException">The tag list is null.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<string[]>> ReplacePublicTagsAsync(Guid chartId, string[] tags,
+            CancellationToken cancellationToken = default)
+        {
+            ApiInput.Required(tags, nameof(tags));
+            var json = ProtocolJsonContext.Default;
+            var content = ApiJson.Content(tags, json.Strings);
+            var request = _transport.Request(HttpMethod.Put, $"maichart/{chartId:D}/publictags", content);
+            return _transport.SendJsonAsync(request, json.Strings, cancellationToken);
+        }
+
+        /// <summary>Adds and removes individual community tags.</summary>
+        /// <param name="chartId">The chart identifier.</param>
+        /// <param name="changes">The tags to add or remove.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The normalized list after the change or an error.</returns>
+        /// <exception cref="ArgumentNullException">The changes are null.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<string[]>> PatchPublicTagsAsync(Guid chartId, TagChanges changes,
+            CancellationToken cancellationToken = default)
+        {
+            ApiInput.Required(changes, nameof(changes));
+            var json = ProtocolJsonContext.Default;
+            var content = ApiJson.Content(changes, json.TagChanges);
+            var request = _transport.Request(ApiTransport.PatchMethod, $"maichart/{chartId:D}/publictags", content);
+            return _transport.SendJsonAsync(request, json.Strings, cancellationToken);
         }
 
         /// <summary>Deduplicates the full input before partitioning to keep the first request order.</summary>
