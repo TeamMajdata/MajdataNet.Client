@@ -1,0 +1,10 @@
+# Local build, IDE and test output
+**/bin/
+**/obj/
+**/TestResults/
+artifacts/
+.vs/
+.idea/
+*.user
+*.suo
+.DS_Store
