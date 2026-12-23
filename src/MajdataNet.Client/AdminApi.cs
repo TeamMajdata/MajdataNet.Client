@@ -6,6 +6,12 @@ namespace MajdataNet.Client
     /// <summary>Groups the routes that require an administrator session under the admin prefix.</summary>
     public sealed class AdminApi
     {
+        /// <summary>Gets the group membership operations.</summary>
+        public AdminGroupsApi Groups { get; }
+
+        /// <summary>Gets the account administration operations.</summary>
+        public AdminUsersApi Users { get; }
+
         /// <summary>Gets the event review operations.</summary>
         public AdminApplicationsApi Applications { get; }
 
@@ -13,6 +19,8 @@ namespace MajdataNet.Client
         /// <param name="transport">The current session.</param>
         internal AdminApi(ApiTransport transport)
         {
+            Groups = new AdminGroupsApi(transport);
+            Users = new AdminUsersApi(transport);
             Applications = new AdminApplicationsApi(transport);
         }
     }

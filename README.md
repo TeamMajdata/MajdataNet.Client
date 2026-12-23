@@ -189,6 +189,16 @@ The following paths are relative to the configured API root. Request and respons
 | `POST event/applications` | `EventApplications.SubmitAsync` |
 | `PUT event/applications/{applicationId}` | `EventApplications.ReplaceAsync` |
 | `DELETE event/applications/{applicationId}` | `EventApplications.WithdrawAsync` |
+| `GET admin/groups` | `Admin.Groups.ListAsync` |
+| `GET admin/groups/{group}/members` | `Admin.Groups.ListMembersAsync` |
+| `GET admin/users/{username}/groups` | `Admin.Groups.GetForUserAsync` |
+| `PUT admin/users/{username}/groups/{group}` | `Admin.Groups.AddMemberAsync` |
+| `DELETE admin/users/{username}/groups/{group}` | `Admin.Groups.RemoveMemberAsync` |
+| `GET admin/users/{username}` | `Admin.Users.GetAsync` |
+| `POST admin/users` | `Admin.Users.CreateAsync` |
+| `PATCH admin/users/{username}` | `Admin.Users.UpdateAsync` |
+| `PUT admin/users/{username}/ban` | `Admin.Users.BanAsync` |
+| `DELETE admin/users/{username}/ban` | `Admin.Users.UnbanAsync` |
 | `GET admin/event/applications` | `Admin.Applications.ListAsync` |
 | `GET admin/event/applications/{applicationId}` | `Admin.Applications.GetAsync` |
 | `POST admin/event/applications/{applicationId}/approve` | `Admin.Applications.ApproveAsync` |

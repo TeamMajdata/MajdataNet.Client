@@ -80,6 +80,12 @@ namespace MajdataNet.Client.Internal
     [JsonSerializable(typeof(EventApplication[]), TypeInfoPropertyName = "EventApplications")]
     [JsonSerializable(typeof(ApplicationSubmission))]
     [JsonSerializable(typeof(ReviewRequest))]
+    [JsonSerializable(typeof(UserGroups))]
+    [JsonSerializable(typeof(UserGroups[]), TypeInfoPropertyName = "GroupMembers")]
+    [JsonSerializable(typeof(AdminUser))]
+    [JsonSerializable(typeof(AdminCreateUser))]
+    [JsonSerializable(typeof(AdminUserUpdate))]
+    [JsonSerializable(typeof(BanRequest))]
     internal sealed partial class ProtocolJsonContext : JsonSerializerContext
     {
     }
