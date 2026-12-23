@@ -1,6 +1,6 @@
 # MajdataNet.Client
 
-A standalone .NET Standard 2.1 client for all 127 current MajdataNET HTTP operations. Version 0.2.0 retains the original 31 operations used by MajdataPlay and adds 96 more. The SDK uses `HttpClient`, `CancellationToken` and System.Text.Json source generation in metadata mode. It has no Unity or backend project references.
+A standalone .NET Standard 2.1 client for all 127 current MajdataNET HTTP operations. Version 1.0.0 retains the original 31 operations used by MajdataPlay and adds 96 more. The SDK uses `HttpClient`, `CancellationToken` and System.Text.Json source generation in metadata mode. It has no Unity or backend project references.
 
 ## Getting started
 
