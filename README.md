@@ -313,4 +313,4 @@ Append the option to any existing linker arguments. Run a clean player build aft
 
 The test process disables the serializer's default reflection fallback. Most tests use in-memory HTTP handlers. Loopback tests exercise the default HTTP handler, cookie isolation, logout, concurrent invitation tokens, anonymous redirects, streaming multipart bodies, PATCH and DELETE forms. Tests require no MajdataNET credentials, live service or database.
 
-The project uses the GNU General Public License v3. Keep the corresponding source and notices with distributions. See [LICENSE](LICENSE).
+The project uses the MIT License. See [LICENSE](LICENSE).
