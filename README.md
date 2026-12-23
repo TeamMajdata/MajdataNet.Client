@@ -177,6 +177,22 @@ The following paths are relative to the configured API root. Request and respons
 | `GET maichart/{chartId}/image` | `Files.OpenImageAsync` |
 | `GET maichart/{chartId}/video` | `Files.OpenVideoAsync` |
 | `GET account/icon` | `Files.OpenAccountIconAsync` |
+| `GET eventimage/{**imageKey}` | `Files.OpenEventImageAsync` |
+| `GET event` | `Events.ListAsync` |
+| `GET event/{eventId}` | `Events.GetAsync` |
+| `POST event` | `Events.CreateAsync` |
+| `PUT event/{eventId}` | `Events.ReplaceAsync` |
+| `DELETE event/{eventId}` | `Events.DeleteAsync` |
+| `POST eventimage` | `Events.UploadImageAsync` |
+| `GET event/applications` | `EventApplications.ListAsync` |
+| `GET event/applications/{applicationId}` | `EventApplications.GetAsync` |
+| `POST event/applications` | `EventApplications.SubmitAsync` |
+| `PUT event/applications/{applicationId}` | `EventApplications.ReplaceAsync` |
+| `DELETE event/applications/{applicationId}` | `EventApplications.WithdrawAsync` |
+| `GET admin/event/applications` | `Admin.Applications.ListAsync` |
+| `GET admin/event/applications/{applicationId}` | `Admin.Applications.GetAsync` |
+| `POST admin/event/applications/{applicationId}/approve` | `Admin.Applications.ApproveAsync` |
+| `POST admin/event/applications/{applicationId}/reject` | `Admin.Applications.RejectAsync` |
 
 ## Unity
 

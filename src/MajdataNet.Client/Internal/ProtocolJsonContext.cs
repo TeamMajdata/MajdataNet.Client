@@ -72,6 +72,14 @@ namespace MajdataNet.Client.Internal
     [JsonSerializable(typeof(PlayerScoreTotal))]
     [JsonSerializable(typeof(PlayerRating))]
     [JsonSerializable(typeof(PlayHeatmap))]
+    [JsonSerializable(typeof(EventInfo))]
+    [JsonSerializable(typeof(EventInfo[]), TypeInfoPropertyName = "Events")]
+    [JsonSerializable(typeof(EventDraft))]
+    [JsonSerializable(typeof(EventImage))]
+    [JsonSerializable(typeof(EventApplication))]
+    [JsonSerializable(typeof(EventApplication[]), TypeInfoPropertyName = "EventApplications")]
+    [JsonSerializable(typeof(ApplicationSubmission))]
+    [JsonSerializable(typeof(ReviewRequest))]
     internal sealed partial class ProtocolJsonContext : JsonSerializerContext
     {
     }

@@ -88,6 +88,20 @@ namespace MajdataNet.Client
             return _transport.Resolve("account/icon?username=" + Uri.EscapeDataString(ApiInput.Text(username, nameof(username))));
         }
 
+        /// <summary>Builds the catch-all path of an event banner, preserving its directory separator.</summary>
+        /// <param name="imageKey">The image key returned by the upload endpoint.</param>
+        /// <returns>The API address of the banner.</returns>
+        /// <exception cref="ArgumentException">The image key contains a blank or dot segment.</exception>
+        public Uri GetEventImageUri(string imageKey)
+        {
+            var segments = ApiInput.Text(imageKey, nameof(imageKey)).Split('/');
+            for (var i = 0; i < segments.Length; i++)
+            {
+                segments[i] = ApiInput.Segment(segments[i], nameof(imageKey));
+            }
+            return _transport.Resolve("eventimage/" + string.Join("/", segments));
+        }
+
         /// <summary>Opens an avatar without decoding it as an engine-specific image.</summary>
         /// <param name="avatarId">The unescaped avatar identifier.</param>
         /// <param name="cancellationToken">Cancels opening the stream.</param>
@@ -159,6 +173,18 @@ namespace MajdataNet.Client
             CancellationToken cancellationToken = default)
         {
             return OpenAsync(GetAccountIconUri(username), null, cancellationToken);
+        }
+
+        /// <summary>Opens an event banner using its storage key.</summary>
+        /// <param name="imageKey">The key provided by the service.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>A caller-owned download or a failure.</returns>
+        /// <exception cref="ArgumentException">The image key contains a blank or dot segment.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<ResourceDownload>> OpenEventImageAsync(string imageKey,
+            CancellationToken cancellationToken = default)
+        {
+            return OpenAsync(GetEventImageUri(imageKey), null, cancellationToken);
         }
 
         /// <summary>Follows file redirects using new anonymous requests and retains only the requested range.</summary>

@@ -66,6 +66,15 @@ namespace MajdataNet.Client
         /// <summary>Gets resource URIs and streaming downloads.</summary>
         public FilesApi Files { get; }
 
+        /// <summary>Gets event listing, publication and banner operations.</summary>
+        public EventsApi Events { get; }
+
+        /// <summary>Gets event organizer application operations.</summary>
+        public EventApplicationsApi EventApplications { get; }
+
+        /// <summary>Gets administrator operations.</summary>
+        public AdminApi Admin { get; }
+
         /// <summary>Opens a session for a configured API root, with optional host-provided HTTP clients.</summary>
         /// <param name="apiRoot">Absolute HTTP or HTTPS API directory including any proxy prefix.</param>
         /// <param name="httpClient">Session-aware sender. If omitted, a private cookie handler is created.</param>
@@ -114,6 +123,9 @@ namespace MajdataNet.Client
             Statistics = new StatisticsApi(_foreground);
             Recommendations = new RecommendationsApi(_background);
             Files = new FilesApi(_foreground, downloadHttpClient);
+            Events = new EventsApi(_foreground);
+            EventApplications = new EventApplicationsApi(_foreground);
+            Admin = new AdminApi(_foreground);
         }
 
         /// <summary>Releases private senders without logging out or disposing externally supplied clients.</summary>
