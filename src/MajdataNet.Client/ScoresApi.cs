@@ -33,6 +33,45 @@ namespace MajdataNet.Client
             return _transport.GetAsync(path, ProtocolJsonContext.Default.ChartLeaderboard, cancellationToken);
         }
 
+        /// <summary>Reads the leaderboard shared by charts with the same level hash.</summary>
+        /// <param name="levelHash">A 64-character lowercase hexadecimal level hash.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The highest scores for this difficulty or an error.</returns>
+        /// <exception cref="ArgumentException">The hash is invalid.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<LevelLeaderboard>> GetLevelLeaderboardAsync(string levelHash,
+            CancellationToken cancellationToken = default)
+        {
+            ValidateLevelHash(levelHash);
+            var path = "maiscore/leaderboard/chart/by-level/" + levelHash;
+            return _transport.GetAsync(path, ProtocolJsonContext.Default.LevelLeaderboard, cancellationToken);
+        }
+
+        /// <summary>Ranks accounts across specific charts and an inclusive time interval.</summary>
+        /// <param name="query">Chart selection, interval, sort and aggregation.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The ranking in descending service order or an error.</returns>
+        /// <exception cref="ArgumentException">The query, chart selection, time range or mode is invalid.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<PeriodRankingEntry[]>> GetPeriodLeaderboardAsync(PeriodLeaderboardQuery query,
+            CancellationToken cancellationToken = default)
+        {
+            ApiInput.Required(query, nameof(query));
+            if (query.SongIds is not { Length: > 0 } || query.EndTime <= query.StartTime)
+            {
+                throw new ArgumentException("Supply one or more chart IDs and an increasing time range.", nameof(query));
+            }
+            if (query.SortBy is not (PeriodSort.DxAccuracy or PeriodSort.ClassicAccuracy or PeriodSort.DxScore)
+                || query.ScoreType is not (PeriodScoreType.Total or PeriodScoreType.Best))
+            {
+                throw new ArgumentOutOfRangeException(nameof(query));
+            }
+            var json = ProtocolJsonContext.Default;
+            var content = ApiJson.Content(query, json.PeriodLeaderboardQuery);
+            var request = _transport.Request(HttpMethod.Post, "maiscore/leaderboard/period", content);
+            return _transport.SendJsonAsync(request, json.PeriodRankingEntries, cancellationToken, mayChangeState: false);
+        }
+
         /// <summary>Submits a play by level hash. A lost response never triggers a retry or a legacy submission.</summary>
         /// <param name="levelHash">The played level's 64 lowercase hexadecimal characters.</param>
         /// <param name="score">The chart ID and result, without routing or legacy fields.</param>
@@ -42,17 +81,7 @@ namespace MajdataNet.Client
         /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
         public Task<ApiResult> SubmitAsync(string levelHash, ScoreRequest score, CancellationToken cancellationToken = default)
         {
-            if (levelHash is not { Length: 64 })
-            {
-                throw new ArgumentException("A level hash must have 64 characters.", nameof(levelHash));
-            }
-            foreach (var character in levelHash)
-            {
-                if (character is not (>= '0' and <= '9' or >= 'a' and <= 'f'))
-                {
-                    throw new ArgumentException("A level hash must be lowercase hexadecimal.", nameof(levelHash));
-                }
-            }
+            ValidateLevelHash(levelHash);
             if (score is null)
             {
                 throw new ArgumentNullException(nameof(score));
@@ -109,6 +138,24 @@ namespace MajdataNet.Client
             if (accuracy is null || accuracy.Dx is not (>= 0 and <= 101) || accuracy.Classic is not (>= 0 and <= 104) || dxScore < 0)
             {
                 throw new ArgumentException("The score or accuracy is out of range.");
+            }
+        }
+
+        /// <summary>Validates the shared level identifier used for scores and rankings.</summary>
+        /// <param name="levelHash">The unescaped hash.</param>
+        /// <exception cref="ArgumentException">The hash is not a lowercase hexadecimal level identifier.</exception>
+        private static void ValidateLevelHash(string levelHash)
+        {
+            if (levelHash is not { Length: 64 })
+            {
+                throw new ArgumentException("A level hash must have 64 characters.", nameof(levelHash));
+            }
+            foreach (var character in levelHash)
+            {
+                if (character is not (>= '0' and <= '9' or >= 'a' and <= 'f'))
+                {
+                    throw new ArgumentException("A level hash must be lowercase hexadecimal.", nameof(levelHash));
+                }
             }
         }
     }

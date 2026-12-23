@@ -65,6 +65,13 @@ namespace MajdataNet.Client.Internal
     [JsonSerializable(typeof(CommentDeletion))]
     [JsonSerializable(typeof(CommentVote))]
     [JsonSerializable(typeof(UserComments))]
+    [JsonSerializable(typeof(LevelLeaderboard))]
+    [JsonSerializable(typeof(PeriodLeaderboardQuery))]
+    [JsonSerializable(typeof(PeriodRankingEntry[]), TypeInfoPropertyName = "PeriodRankingEntries")]
+    [JsonSerializable(typeof(ScoreTotals))]
+    [JsonSerializable(typeof(PlayerScoreTotal))]
+    [JsonSerializable(typeof(PlayerRating))]
+    [JsonSerializable(typeof(PlayHeatmap))]
     internal sealed partial class ProtocolJsonContext : JsonSerializerContext
     {
     }

@@ -57,6 +57,9 @@ namespace MajdataNet.Client
         /// <summary>Gets the score submission and leaderboard operations.</summary>
         public ScoresApi Scores { get; }
 
+        /// <summary>Gets score totals, rating and play history operations.</summary>
+        public StatisticsApi Statistics { get; }
+
         /// <summary>Gets personal feed, related chart and impression operations.</summary>
         public RecommendationsApi Recommendations { get; }
 
@@ -108,6 +111,7 @@ namespace MajdataNet.Client
             Interactions = new InteractionsApi(_foreground);
             Comments = new CommentsApi(_foreground);
             Scores = new ScoresApi(_foreground);
+            Statistics = new StatisticsApi(_foreground);
             Recommendations = new RecommendationsApi(_background);
             Files = new FilesApi(_foreground, downloadHttpClient);
         }

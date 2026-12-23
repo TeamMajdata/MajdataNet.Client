@@ -157,6 +157,17 @@ The following paths are relative to the configured API root. Request and respons
 | `GET maiscore/leaderboard/chart/by-id/{chartId}` | `Scores.GetLeaderboardAsync` |
 | `POST maiscore/level/{levelHash}` | `Scores.SubmitAsync` |
 | `POST maichart/{chartId}/score` | `Scores.SubmitLegacyAsync` |
+| `GET maiscore/leaderboard/chart/by-level/{levelHash}` | `Scores.GetLevelLeaderboardAsync` |
+| `POST maiscore/leaderboard/period` | `Scores.GetPeriodLeaderboardAsync` |
+| `GET maiscore/sum/chart/by-author/{username}` | `Statistics.GetAuthorTotalsAsync` |
+| `GET maiscore/rating/by-username/{username}` | `Statistics.GetRatingAsync` |
+| `GET maiscore/sum/all` | `Statistics.GetTotalsAsync` |
+| `GET maiscore/sum/chart/by-hash/{hash}` | `Statistics.GetChartTotalsByHashAsync` |
+| `GET maiscore/sum/chart/by-id/{chartId}` | `Statistics.GetChartTotalsAsync` |
+| `GET maiscore/sum/chart/by-uploader/{uploader}` | `Statistics.GetUploaderTotalsAsync` |
+| `GET maiscore/sum/user/by-id/{userId}` | `Statistics.GetPlayerTotalAsync` |
+| `GET maiscore/sum/user/by-username/{username}` | `Statistics.GetPlayerTotalByUsernameAsync` |
+| `GET maiscore/history/heatmap` | `Statistics.GetHeatmapAsync` |
 | `GET recommend/feed` | `Recommendations.GetFeedAsync` |
 | `POST recommend/impressions` | `Recommendations.ReportImpressionsAsync` |
 | `GET recommend/song` | `Recommendations.GetRelatedAsync` |
