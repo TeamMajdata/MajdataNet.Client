@@ -42,6 +42,12 @@ namespace MajdataNet.Client
         /// <summary>Gets chart metadata, synchronization and management operations.</summary>
         public ChartsApi Charts { get; }
 
+        /// <summary>Gets chart ownership transfer operations.</summary>
+        public ChartTransfersApi ChartTransfers { get; }
+
+        /// <summary>Gets chart coauthor operations.</summary>
+        public CoauthorsApi Coauthors { get; }
+
         /// <summary>Gets the chart discussion and voting operations.</summary>
         public InteractionsApi Interactions { get; }
 
@@ -94,6 +100,8 @@ namespace MajdataNet.Client
             Machine = new MachineApi(_foreground);
             Collections = new CollectionsApi(_foreground);
             Charts = new ChartsApi(_foreground);
+            ChartTransfers = new ChartTransfersApi(_foreground);
+            Coauthors = new CoauthorsApi(_foreground);
             Interactions = new InteractionsApi(_foreground);
             Scores = new ScoresApi(_foreground);
             Recommendations = new RecommendationsApi(_background);
