@@ -23,6 +23,15 @@ The paths are relative to the configured API root.
 | HTTP method and path | Client member |
 | --- | --- |
 | `GET info` | `Server.GetInfoAsync` |
+| `GET maichart/list` | `Charts.ListAsync` |
+| `GET maichart/changes` | `Charts.GetChangesAsync` |
+| `POST maichart/info` | `Charts.GetInfosAsync` |
+| `GET maichart/{chartId}/info` | `Charts.GetInfoAsync` |
+| `GET avatar/{avatarId}` | `Files.OpenAvatarAsync` |
+| `GET maichart/{chartId}/chart` | `Files.OpenChartAsync` |
+| `GET maichart/{chartId}/track` | `Files.OpenTrackAsync` |
+| `GET maichart/{chartId}/image` | `Files.OpenImageAsync` |
+| `GET maichart/{chartId}/video` | `Files.OpenVideoAsync` |
 
 ## License
 

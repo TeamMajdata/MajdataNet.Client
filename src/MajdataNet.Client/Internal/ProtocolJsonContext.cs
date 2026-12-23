@@ -11,6 +11,11 @@ namespace MajdataNet.Client.Internal
         PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
         RespectNullableAnnotations = true)]
     [JsonSerializable(typeof(ServerInfo))]
+    [JsonSerializable(typeof(Chart[]), TypeInfoPropertyName = "Charts")]
+    [JsonSerializable(typeof(Guid[]), TypeInfoPropertyName = "ChartIds")]
+    [JsonSerializable(typeof(ChartInfo))]
+    [JsonSerializable(typeof(ChartInfo[]), TypeInfoPropertyName = "ChartInfos")]
+    [JsonSerializable(typeof(ChartChanges))]
     internal sealed partial class ProtocolJsonContext : JsonSerializerContext
     {
     }

@@ -27,6 +27,12 @@ namespace MajdataNet.Client
         /// <summary>Gets the server identity operations.</summary>
         public ServerApi Server { get; }
 
+        /// <summary>Gets chart metadata and synchronization operations.</summary>
+        public ChartsApi Charts { get; }
+
+        /// <summary>Gets resource URIs and streaming downloads.</summary>
+        public FilesApi Files { get; }
+
         /// <summary>Opens a session for a configured API root, with optional host-provided HTTP clients.</summary>
         /// <param name="apiRoot">Absolute HTTP or HTTPS API directory including any proxy prefix.</param>
         /// <param name="httpClient">Session-aware sender. If omitted, a private cookie handler is created.</param>
@@ -62,6 +68,8 @@ namespace MajdataNet.Client
             }
 
             Server = new ServerApi(_foreground);
+            Charts = new ChartsApi(_foreground);
+            Files = new FilesApi(_foreground, downloadHttpClient);
         }
 
         /// <summary>Releases private senders without logging out or disposing externally supplied clients.</summary>
