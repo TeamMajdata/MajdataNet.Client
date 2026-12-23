@@ -1,6 +1,7 @@
 using MajdataNet.Client.Internal;
 using MajdataNet.Client.Models;
 using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 using System.Threading;
@@ -9,7 +10,7 @@ using System.Threading.Tasks;
 #nullable enable
 namespace MajdataNet.Client
 {
-    /// <summary>Handles chart votes, discussion pages and comments within the current session.</summary>
+    /// <summary>Handles votes, discussion pages, counters and compatibility forms for charts.</summary>
     public sealed class InteractionsApi
     {
         /// <summary>The sender for this group of endpoints.</summary>
@@ -69,15 +70,7 @@ namespace MajdataNet.Client
             {
                 throw new ArgumentOutOfRangeException(nameof(page));
             }
-            var order = sort switch
-            {
-                CommentSort.Best => "best",
-                CommentSort.Top => "top",
-                CommentSort.New => "new",
-                CommentSort.Old => "old",
-                CommentSort.Controversial => "controversial",
-                _ => throw new ArgumentOutOfRangeException(nameof(sort))
-            };
+            var order = ApiInput.CommentOrder(sort);
             var path = new QueryString($"maichart/{chartId:D}/comments");
             path.Add("sort", order);
             path.Add("page", page);
@@ -119,6 +112,103 @@ namespace MajdataNet.Client
             var content = ApiJson.Content(comment, json.CommentRequest);
             var request = _transport.Request(HttpMethod.Post, $"maichart/{chartId:D}/comments", content);
             return _transport.SendJsonAsync(request, json.Comment, cancellationToken, HttpStatusCode.Created);
+        }
+
+        /// <summary>Reads counters for multiple charts in a single read-only POST.</summary>
+        /// <param name="chartIds">Chart identifiers in the desired order.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>One summary per found chart, omitting duplicates and unknown IDs.</returns>
+        /// <exception cref="ArgumentNullException">The identifier array is null.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<InteractionSummary[]>> GetSummariesAsync(Guid[] chartIds,
+            CancellationToken cancellationToken = default)
+        {
+            ApiInput.Required(chartIds, nameof(chartIds));
+            var json = ProtocolJsonContext.Default;
+            var request = _transport.Request(HttpMethod.Post, "maichart/interactsum", ApiJson.Content(chartIds, json.ChartIds));
+            return _transport.SendJsonAsync(request, json.InteractionSummaries, cancellationToken, mayChangeState: false);
+        }
+
+        /// <summary>Reads the game compatibility view of chart interactions.</summary>
+        /// <param name="chartId">The chart identifier.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The full legacy tree or a failure.</returns>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<LegacyInteraction>> GetLegacyAsync(Guid chartId,
+            CancellationToken cancellationToken = default)
+        {
+            return _transport.GetAsync($"maichart/{chartId:D}/interact", ProtocolJsonContext.Default.LegacyInteraction, cancellationToken);
+        }
+
+        /// <summary>Submits a vote or a comment using the game compatibility form.</summary>
+        /// <param name="chartId">The chart identifier.</param>
+        /// <param name="type">The interaction to change.</param>
+        /// <param name="content">The required body for comments only.</param>
+        /// <param name="replyTo">An optional parent identifier for replies.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The registration outcome without a response body.</returns>
+        /// <exception cref="ArgumentException">The interaction type or its associated fields are invalid.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult> PostLegacyAsync(Guid chartId, InteractionType type, string? content = null,
+            string? replyTo = null, CancellationToken cancellationToken = default)
+        {
+            var form = InteractionForm(type);
+            if (type == InteractionType.Comment)
+            {
+                form.Add("content", ApiInput.Text(content, nameof(content)));
+                if (replyTo is not null)
+                {
+                    form.Add("replyTo", ApiInput.Text(replyTo, nameof(replyTo)));
+                }
+            }
+            else if (content is not null || replyTo is not null)
+            {
+                throw new ArgumentException("Only a comment can include content or a reply target.", nameof(type));
+            }
+            var request = _transport.Request(HttpMethod.Post, $"maichart/{chartId:D}/interact", new FormUrlEncodedContent(form));
+            return _transport.SendEmptyAsync(request, HttpStatusCode.OK, cancellationToken);
+        }
+
+        /// <summary>Withdraws a vote in the specified direction or deletes a legacy comment.</summary>
+        /// <param name="chartId">The chart identifier.</param>
+        /// <param name="type">The interaction to change.</param>
+        /// <param name="commentId">The required identifier for comment deletion only.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The removal outcome.</returns>
+        /// <exception cref="ArgumentException">The interaction type or comment identifier is invalid.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult> DeleteLegacyAsync(Guid chartId, InteractionType type, string? commentId = null,
+            CancellationToken cancellationToken = default)
+        {
+            var form = InteractionForm(type);
+            if (type == InteractionType.Comment)
+            {
+                form.Add("comment-id", ApiInput.Text(commentId, nameof(commentId)));
+            }
+            else if (commentId is not null)
+            {
+                throw new ArgumentException("A vote has no comment identifier.", nameof(commentId));
+            }
+            var request = _transport.Request(HttpMethod.Delete, $"maichart/{chartId:D}/interact", new FormUrlEncodedContent(form));
+            return _transport.SendEmptyAsync(request, HttpStatusCode.OK, cancellationToken);
+        }
+
+        /// <summary>Starts a game compatibility form with the case-sensitive interaction name.</summary>
+        /// <param name="type">The interaction kind.</param>
+        /// <returns>A form with the type field populated.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">The type is unknown.</exception>
+        private static Dictionary<string, string> InteractionForm(InteractionType type)
+        {
+            return new Dictionary<string, string>
+            {
+                ["type"] = type switch
+                {
+                    InteractionType.Like => "like",
+                    InteractionType.Dislike => "dislike",
+                    InteractionType.Comment => "comment",
+                    _ => throw new ArgumentOutOfRangeException(nameof(type))
+                }
+            };
         }
     }
 }

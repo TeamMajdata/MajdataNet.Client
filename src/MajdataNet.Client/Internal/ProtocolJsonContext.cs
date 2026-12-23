@@ -59,6 +59,12 @@ namespace MajdataNet.Client.Internal
     [JsonSerializable(typeof(ChartHashStatus))]
     [JsonSerializable(typeof(ChartRadar))]
     [JsonSerializable(typeof(TagChanges))]
+    [JsonSerializable(typeof(LegacyInteraction))]
+    [JsonSerializable(typeof(InteractionSummary[]), TypeInfoPropertyName = "InteractionSummaries")]
+    [JsonSerializable(typeof(CommentThread))]
+    [JsonSerializable(typeof(CommentDeletion))]
+    [JsonSerializable(typeof(CommentVote))]
+    [JsonSerializable(typeof(UserComments))]
     internal sealed partial class ProtocolJsonContext : JsonSerializerContext
     {
     }

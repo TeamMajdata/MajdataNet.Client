@@ -51,6 +51,9 @@ namespace MajdataNet.Client
         /// <summary>Gets the chart discussion and voting operations.</summary>
         public InteractionsApi Interactions { get; }
 
+        /// <summary>Gets individual comment and account discussion operations.</summary>
+        public CommentsApi Comments { get; }
+
         /// <summary>Gets the score submission and leaderboard operations.</summary>
         public ScoresApi Scores { get; }
 
@@ -103,6 +106,7 @@ namespace MajdataNet.Client
             ChartTransfers = new ChartTransfersApi(_foreground);
             Coauthors = new CoauthorsApi(_foreground);
             Interactions = new InteractionsApi(_foreground);
+            Comments = new CommentsApi(_foreground);
             Scores = new ScoresApi(_foreground);
             Recommendations = new RecommendationsApi(_background);
             Files = new FilesApi(_foreground, downloadHttpClient);

@@ -145,6 +145,15 @@ The following paths are relative to the configured API root. Request and respons
 | `PUT maichart/{chartId}/vote` | `Interactions.SetVoteAsync` |
 | `GET maichart/{chartId}/comments` | `Interactions.GetCommentsAsync` |
 | `POST maichart/{chartId}/comments` | `Interactions.PostCommentAsync` |
+| `GET maichart/{chartId}/interact` | `Interactions.GetLegacyAsync` |
+| `POST maichart/{chartId}/interact` | `Interactions.PostLegacyAsync` |
+| `DELETE maichart/{chartId}/interact` | `Interactions.DeleteLegacyAsync` |
+| `POST maichart/interactsum` | `Interactions.GetSummariesAsync` |
+| `GET comment/{commentId}` | `Comments.GetThreadAsync` |
+| `PATCH comment/{commentId}` | `Comments.EditAsync` |
+| `DELETE comment/{commentId}` | `Comments.DeleteAsync` |
+| `PUT comment/{commentId}/vote` | `Comments.SetVoteAsync` |
+| `GET account/comments` | `Comments.ListByUserAsync` |
 | `GET maiscore/leaderboard/chart/by-id/{chartId}` | `Scores.GetLeaderboardAsync` |
 | `POST maiscore/level/{levelHash}` | `Scores.SubmitAsync` |
 | `POST maichart/{chartId}/score` | `Scores.SubmitLegacyAsync` |
