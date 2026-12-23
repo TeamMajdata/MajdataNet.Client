@@ -1,14 +1,11 @@
-using System.Text.Json.Serialization;
-
 #nullable enable
 namespace MajdataNet.Client.Models
 {
-    /// <summary>Contains the status body returned by account operations.</summary>
+    /// <summary>Contains the service status returned by an operation.</summary>
     public sealed class ApiStatus
     {
-        /// <summary>Gets or sets the raw business code, distinguishing a missing field from zero.</summary>
-        [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
-        public int? Code { get; set; }
+        /// <summary>Gets or sets the business code, or null when the service omits it.</summary>
+        public ApiReturnCode? Code { get; set; }
 
         /// <summary>Gets or sets the service message.</summary>
         public string? Message { get; set; }

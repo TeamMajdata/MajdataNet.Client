@@ -133,7 +133,7 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(HttpStatusCode.OK, result.StatusCode);
             var request = session.Api.Single(HttpMethod.Delete, "/api3/api/event/Winter-26");
             Assert.Null(request.Body);
-            Assert.Equal(114514, result.Value!.Code);
+            Assert.Equal(ApiReturnCode.Success, result.Value!.Code);
         }
 
         /// <summary>Verifies POST eventimage and its response contract.</summary>

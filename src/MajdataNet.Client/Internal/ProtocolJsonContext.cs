@@ -9,6 +9,7 @@ namespace MajdataNet.Client.Internal
     [JsonSourceGenerationOptions(
         GenerationMode = JsonSourceGenerationMode.Metadata,
         PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+        Converters = new[] { typeof(ApiReturnCodeConverter) },
         RespectNullableAnnotations = true)]
     [JsonSerializable(typeof(ServerInfo))]
     [JsonSerializable(typeof(Chart[]), TypeInfoPropertyName = "Charts")]

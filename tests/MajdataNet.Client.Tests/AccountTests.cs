@@ -27,7 +27,7 @@ namespace MajdataNet.Client.Tests
             };
             var result = await session.Client.Account.LoginAsync(form);
             Assert.True(result.IsSuccess);
-            Assert.Equal(114514, result.Value!.Code);
+            Assert.Equal(ApiReturnCode.Success, result.Value!.Code);
             var request = session.Api.Single(HttpMethod.Post, "/api3/api/account/Login");
             Assert.Equal("multipart/form-data", request.MediaType);
             Assert.NotNull(request.Body);

@@ -3,6 +3,7 @@ using MajdataNet.Client.Tests.Support;
 using System;
 using System.Net;
 using System.Net.Http;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -75,8 +76,97 @@ namespace MajdataNet.Client.Tests
             session.Api.Enqueue(HttpStatusCode.OK, """{"code":"114514"}""");
             session.Api.Enqueue(HttpStatusCode.OK, """{"message":"ok"}""");
             var form = new LoginRequest("name", "sample");
-            Assert.Equal(ApiCodes.Success, (await session.Client.Account.LoginAsync(form)).Value!.Code);
-            Assert.Null((await session.Client.Account.LogoutAsync()).Value!.Code);
+            var login = await session.Client.Account.LoginAsync(form);
+            Assert.Equal(ApiReturnCode.Success, login.Value!.Code);
+            var logout = await session.Client.Account.LogoutAsync();
+            Assert.Null(logout.Value!.Code);
+        }
+
+        /// <summary>Checks numeric and quoted business codes on both status and collection responses.</summary>
+        /// <param name="token">The raw JSON code token.</param>
+        /// <param name="expected">The expected typed business code.</param>
+        /// <returns>The completed assertion task.</returns>
+        [Theory]
+        [InlineData("114514", ApiReturnCode.Success)]
+        [InlineData("\"114514\"", ApiReturnCode.Success)]
+        [InlineData("\"-114514\"", ApiReturnCode.Error)]
+        [InlineData("0", (ApiReturnCode)0)]
+        [InlineData("13", (ApiReturnCode)13)]
+        [InlineData("\"69012\"", (ApiReturnCode)69012)]
+        [InlineData("-2147483648", (ApiReturnCode)int.MinValue)]
+        [InlineData("\"2147483647\"", (ApiReturnCode)int.MaxValue)]
+        public async Task SuccessfulResponsesPreserveBusinessCodes(string token, ApiReturnCode expected)
+        {
+            using var session = new TestSession();
+            session.Api.Enqueue(HttpStatusCode.OK, "{\"code\":" + token + "}");
+            session.Api.Enqueue(HttpStatusCode.OK, "{\"code\":" + token + ",\"collection\":{\"id\":\"list\",\"items\":[]}}");
+
+            var status = await session.Client.Server.PingAsync();
+            var update = await session.Client.Collections.UpdateAsync(Samples.Id, new CollectionUpdate());
+
+            Assert.True(status.TryGetValue(out var body));
+            Assert.True(update.TryGetValue(out var result));
+            Assert.Equal(expected, body.Code);
+            Assert.Equal(expected, result.Code);
+        }
+
+        /// <summary>Verifies consumer source generation and the numeric representation of both business code properties.</summary>
+        /// <param name="code">The business code to serialize.</param>
+        [Theory]
+        [InlineData(ApiReturnCode.Success)]
+        [InlineData(ApiReturnCode.Error)]
+        [InlineData((ApiReturnCode)0)]
+        [InlineData((ApiReturnCode)69012)]
+        public void ConsumerContractsWriteNumericCodes(ApiReturnCode code)
+        {
+            var json = StatusJsonContext.Default;
+            var status = JsonSerializer.SerializeToElement(new ApiStatus { Code = code }, json.ApiStatus);
+            var update = JsonSerializer.SerializeToElement(new CollectionUpdateResult { Code = code }, json.CollectionUpdateResult);
+
+            Assert.Equal((int)code, status.GetProperty("code").GetInt32());
+            Assert.Equal((int)code, update.GetProperty("code").GetInt32());
+            Assert.Equal(code, status.Deserialize(json.ApiStatus)!.Code);
+            Assert.Equal(code, update.Deserialize(json.CollectionUpdateResult)!.Code);
+        }
+
+        /// <summary>Preserves explicit null only for the nullable status code.</summary>
+        /// <returns>The completed assertion task.</returns>
+        [Fact]
+        public async Task NullCodeRespectsEachResponseContract()
+        {
+            using var session = new TestSession();
+            session.Api.Enqueue(HttpStatusCode.OK, "{\"code\":null}");
+            session.Api.Enqueue(HttpStatusCode.OK, "{\"code\":null,\"collection\":{\"id\":\"list\",\"items\":[]}}");
+
+            var status = await session.Client.Server.PingAsync();
+            var update = await session.Client.Collections.UpdateAsync(Samples.Id, new CollectionUpdate());
+
+            Assert.True(status.TryGetValue(out var body));
+            Assert.Null(body.Code);
+            Assert.Equal(ApiErrorKind.InvalidResponse, update.Error!.Kind);
+            Assert.True(update.Error.OutcomeUnknown);
+        }
+
+        /// <summary>Rejects named, non-integral and out-of-range values without treating them as missing codes.</summary>
+        /// <param name="token">The invalid JSON code token.</param>
+        /// <returns>The completed assertion task.</returns>
+        [Theory]
+        [InlineData("\"Success\"")]
+        [InlineData("\"\"")]
+        [InlineData("true")]
+        [InlineData("1.5")]
+        [InlineData("2147483648")]
+        [InlineData("\"-2147483649\"")]
+        public async Task InvalidStatusCodeReturnsAProtocolFailure(string token)
+        {
+            using var session = new TestSession();
+            session.Api.Enqueue(HttpStatusCode.OK, "{\"code\":" + token + "}");
+
+            var status = await session.Client.Server.PingAsync();
+
+            Assert.Null(status.Value);
+            Assert.Equal(ApiErrorKind.InvalidResponse, status.Error!.Kind);
+            Assert.False(status.Error.OutcomeUnknown);
         }
     }
 }

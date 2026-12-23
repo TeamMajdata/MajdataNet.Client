@@ -26,7 +26,7 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(HttpStatusCode.OK, result.StatusCode);
             var request = session.Api.Single(HttpMethod.Post, "/api3/api/account/favorite/collection/diff");
             request.AssertJson("""["0123456789abcdef01234567"]""");
-            Assert.Equal(114514, result.Value!.Code);
+            Assert.Equal(ApiReturnCode.Success, result.Value!.Code);
         }
 
         /// <summary>Verifies DELETE account/favorite/collection/diff and its response contract.</summary>
@@ -174,7 +174,7 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(HttpStatusCode.OK, result.StatusCode);
             var request = session.Api.Single(HttpMethod.Put, "/api3/api/collection/0123456789abcdef01234567/modify");
             request.AssertJson("""{"description":"","items":[]}""");
-            Assert.Equal(114514, result.Value!.Code);
+            Assert.Equal(ApiReturnCode.Success, result.Value!.Code);
             Assert.Empty(result.Value.Collection.Items);
         }
     }

@@ -21,7 +21,7 @@ namespace MajdataNet.Client.Tests
             using var session = new TestSession();
             session.Api.Enqueue(HttpStatusCode.OK, """{"code":114514,"message":"ok"}""");
             var result = await session.Client.Account.LogoutAsync(Samples.Id);
-            Assert.Equal(ApiCodes.Success, result.Value!.Code);
+            Assert.Equal(ApiReturnCode.Success, result.Value!.Code);
             var request = session.Api.Single(HttpMethod.Post, "/api3/api/account/logout?sessionId=0123456789abcdef01234567");
             Assert.Null(request.Body);
         }

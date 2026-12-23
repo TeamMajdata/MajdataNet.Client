@@ -97,7 +97,7 @@ namespace MajdataNet.Client.Tests
             var request = session.Api.Single(HttpMethod.Get, "/api3/api/Ping");
             Assert.Null(request.Body);
             Assert.Equal("Pong", result.Value!.Message);
-            Assert.Equal(114514, result.Value.Code);
+            Assert.Equal(ApiReturnCode.Success, result.Value.Code);
         }
     }
 }

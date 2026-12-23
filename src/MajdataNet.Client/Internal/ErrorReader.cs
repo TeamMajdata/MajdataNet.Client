@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -87,12 +86,9 @@ namespace MajdataNet.Client.Internal
             {
                 return (ApiReturnCode)number;
             }
-            if (element.ValueKind == JsonValueKind.String
-                && int.TryParse(element.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out number))
-            {
-                return (ApiReturnCode)number;
-            }
-            return null;
+            return element.ValueKind == JsonValueKind.String
+                ? ApiReturnCodeConverter.ParseString(element.GetString())
+                : null;
         }
 
         /// <summary>Reads an optional string member without coercing other JSON types.</summary>
