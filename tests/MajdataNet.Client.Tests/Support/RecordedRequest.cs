@@ -1,5 +1,7 @@
 using System;
 using System.Net.Http;
+using System.Text.Json;
+using Xunit;
 
 #nullable enable
 namespace MajdataNet.Client.Tests.Support
@@ -31,11 +33,30 @@ namespace MajdataNet.Client.Tests.Support
         /// <summary>Gets whether any session-bearing headers were present.</summary>
         public bool HasSessionHeaders { get; }
 
+        /// <summary>Gets the per-request antiforgery header in invitation workflows.</summary>
+        public string? VerificationToken { get; }
+
+        /// <summary>Checks JSON structure and property names independently of whitespace and property order.</summary>
+        /// <param name="expected">The complete expected request JSON.</param>
+        public void AssertJson(string expected)
+        {
+            Assert.Equal("application/json", MediaType);
+            Assert.NotNull(Body);
+            using var actualDocument = JsonDocument.Parse(Body);
+            using var expectedDocument = JsonDocument.Parse(expected);
+            Assert.True(JsonElement.DeepEquals(expectedDocument.RootElement, actualDocument.RootElement),
+                $"Unexpected JSON body. Expected {expected}, received {Body}.");
+        }
+
         /// <summary>Copies the details asserted by the protocol tests.</summary>
         /// <param name="request">The request passed to the handler.</param>
         /// <param name="body">The body before disposal.</param>
         public RecordedRequest(HttpRequestMessage request, string? body)
         {
+            if (request.Headers.TryGetValues("RequestVerificationToken", out var values))
+            {
+                VerificationToken = Assert.Single(values);
+            }
             Method = request.Method;
             Uri = request.RequestUri!;
             Body = body;

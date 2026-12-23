@@ -41,7 +41,13 @@ namespace MajdataNet.Client.Internal
     [JsonSerializable(typeof(SessionInfo))]
     [JsonSerializable(typeof(SessionInfo[]), TypeInfoPropertyName = "Sessions")]
     [JsonSerializable(typeof(RecentPlay[]), TypeInfoPropertyName = "RecentPlays")]
+    [JsonSerializable(typeof(FavoriteCollection))]
     [JsonSerializable(typeof(MachineAuthorizationInfo))]
+    [JsonSerializable(typeof(CollectionSummary[]), TypeInfoPropertyName = "CollectionSummaries")]
+    [JsonSerializable(typeof(SongCollection))]
+    [JsonSerializable(typeof(CreateCollectionRequest))]
+    [JsonSerializable(typeof(CollectionUpdate))]
+    [JsonSerializable(typeof(CollectionUpdateResult))]
     internal sealed partial class ProtocolJsonContext : JsonSerializerContext
     {
     }

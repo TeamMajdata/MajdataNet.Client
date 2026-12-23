@@ -299,5 +299,35 @@ namespace MajdataNet.Client
             var request = _transport.Request(HttpMethod.Post, "account/password-reset/confirm", new FormUrlEncodedContent(fields));
             return _transport.SendEmptyAsync(request, HttpStatusCode.OK, cancellationToken);
         }
+
+        /// <summary>Adds eligible collections to favorites.</summary>
+        /// <param name="collectionIds">The collection IDs in the request body.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The service status.</returns>
+        /// <exception cref="ArgumentException">A required field is missing.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<ApiStatus>> AddFavoritesAsync(string[] collectionIds,
+            CancellationToken cancellationToken = default)
+        {
+            var json = ProtocolJsonContext.Default;
+            var content = ApiJson.Content(ApiInput.Required(collectionIds, nameof(collectionIds)), json.Strings);
+            var request = _transport.Request(HttpMethod.Post, "account/favorite/collection/diff", content);
+            return _transport.SendJsonAsync(request, json.ApiStatus, cancellationToken);
+        }
+
+        /// <summary>Removes collections from favorites using a DELETE with a JSON array.</summary>
+        /// <param name="collectionIds">The collection IDs in the request body.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The service status.</returns>
+        /// <exception cref="ArgumentException">A required field is missing.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<ApiStatus>> RemoveFavoritesAsync(string[] collectionIds,
+            CancellationToken cancellationToken = default)
+        {
+            var json = ProtocolJsonContext.Default;
+            var content = ApiJson.Content(ApiInput.Required(collectionIds, nameof(collectionIds)), json.Strings);
+            var request = _transport.Request(HttpMethod.Delete, "account/favorite/collection/diff", content);
+            return _transport.SendJsonAsync(request, json.ApiStatus, cancellationToken);
+        }
     }
 }

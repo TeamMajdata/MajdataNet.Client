@@ -95,6 +95,8 @@ The following paths are relative to the configured API root. Request and respons
 | `POST account/password-reset/confirm` | `Account.ConfirmPasswordResetAsync` |
 | `POST account/profile` | `Account.UpdateProfileAsync` |
 | `POST account/register` | `Account.RegisterAsync` |
+| `POST account/favorite/collection/diff` | `Account.AddFavoritesAsync` |
+| `DELETE account/favorite/collection/diff` | `Account.RemoveFavoritesAsync` |
 | `POST challenge/email` | `Account.RequestEmailChallengeAsync` |
 | `GET account/gamesetting` | `Settings.GetRawAsync` |
 | `POST account/gamesetting` | `Settings.SaveRawAsync` |
@@ -106,6 +108,12 @@ The following paths are relative to the configured API root. Request and respons
 | `POST machine/unregister` | `Machine.UnregisterAsync` |
 | `GET machine/auth/info` | `Machine.GetAuthorizationInfoAsync` |
 | `POST machine/auth/permit` | `Machine.PermitAuthorizationAsync` |
+| `GET collection/{collectionId}/hashlist` | `Collections.GetHashesAsync` |
+| `GET collection/{collectionId}/songlist` | `Collections.GetSongsAsync` |
+| `GET collection/list` | `Collections.ListAsync` |
+| `POST collection/create` | `Collections.CreateAsync` |
+| `POST collection/{collectionId}/destroy` | `Collections.DeleteAsync` |
+| `PUT collection/{collectionId}/modify` | `Collections.UpdateAsync` |
 | `GET maichart/list` | `Charts.ListAsync` |
 | `GET maichart/changes` | `Charts.GetChangesAsync` |
 | `POST maichart/info` | `Charts.GetInfosAsync` |

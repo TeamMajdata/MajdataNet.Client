@@ -52,6 +52,24 @@ namespace MajdataNet.Client.Internal
             }
         }
 
+        /// <summary>Adds validated zero-based paging parameters.</summary>
+        /// <param name="page">Zero-based page index.</param>
+        /// <param name="pageSize">Requested page size.</param>
+        /// <exception cref="ArgumentOutOfRangeException">A paging argument is invalid.</exception>
+        internal void AddPage(int page, int pageSize)
+        {
+            if (page < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(page));
+            }
+            if (pageSize < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(pageSize));
+            }
+            Add("page", page);
+            Add("pageSize", pageSize);
+        }
+
         /// <summary>Returns the relative URI.</summary>
         /// <returns>The path and encoded parameters.</returns>
         public override string ToString()

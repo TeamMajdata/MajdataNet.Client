@@ -36,6 +36,9 @@ namespace MajdataNet.Client
         /// <summary>Gets cabinet registration and delegated authorization operations.</summary>
         public MachineApi Machine { get; }
 
+        /// <summary>Gets collection search and management operations.</summary>
+        public CollectionsApi Collections { get; }
+
         /// <summary>Gets chart metadata, synchronization and management operations.</summary>
         public ChartsApi Charts { get; }
 
@@ -89,6 +92,7 @@ namespace MajdataNet.Client
             Account = new AccountApi(_foreground);
             Settings = new SettingsApi(_foreground);
             Machine = new MachineApi(_foreground);
+            Collections = new CollectionsApi(_foreground);
             Charts = new ChartsApi(_foreground);
             Interactions = new InteractionsApi(_foreground);
             Scores = new ScoresApi(_foreground);
