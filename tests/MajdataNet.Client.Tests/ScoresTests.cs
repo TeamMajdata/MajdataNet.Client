@@ -42,7 +42,8 @@ namespace MajdataNet.Client.Tests
             using var session = new TestSession();
             session.Api.Enqueue(HttpStatusCode.OK, """
                 {"hash":"h","levelHashes":[null,null,null,null,"level",null,null],
-                 "scores":[[],[],[],[],[{"acc":100.5,"comboState":3,"timestamp":"2026-01-01T00:00:00Z",
+                 "scores":[[],[],[],[],[{"acc":100.5,"comboState":3,"userAgent":"TestPlayer/2.1",
+                 "timestamp":"2026-01-01T00:00:00Z",
                  "player":{"id":"f00000000000000000000000","username":"u","avatarId":"default","email":null}}],[],[],[]]}
                 """);
             var board = (await session.Client.Scores.GetLeaderboardAsync(TestSession.ChartId)).Value!;
@@ -54,6 +55,7 @@ namespace MajdataNet.Client.Tests
             Assert.Equal("default", entry.Player.AvatarId);
             Assert.Equal(ComboState.AP, entry.ComboState);
             Assert.Equal(100.5, entry.Acc);
+            Assert.Equal("TestPlayer/2.1", entry.UserAgent);
         }
 
         /// <summary>Checks that only the four public fields of the primary protocol are sent.</summary>
@@ -66,6 +68,7 @@ namespace MajdataNet.Client.Tests
             var result = await session.Client.Scores.SubmitAsync(s_levelHash, Score());
             Assert.True(result.IsSuccess);
             var request = session.Api.Single(HttpMethod.Post, "/api3/api/maiscore/level/" + s_levelHash);
+            Assert.Equal("TestHost/1.0", request.UserAgent);
             Assert.Equal("application/json", request.MediaType);
             using var document = JsonDocument.Parse(request.Body!);
             var root = document.RootElement;
@@ -95,6 +98,7 @@ namespace MajdataNet.Client.Tests
             var result = await session.Client.Scores.SubmitLegacyAsync(TestSession.ChartId, request);
             Assert.True(result.IsSuccess);
             var posted = session.Api.Single(HttpMethod.Post, $"/api3/api/maichart/{TestSession.ChartId:D}/score");
+            Assert.Equal("TestHost/1.0", posted.UserAgent);
             using var document = JsonDocument.Parse(posted.Body!);
             var root = document.RootElement;
             Assert.Equal(new[] { "acc", "chartLevel", "comboState", "dxScore", "hash" }, Names(root));

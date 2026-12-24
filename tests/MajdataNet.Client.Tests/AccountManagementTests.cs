@@ -21,7 +21,7 @@ namespace MajdataNet.Client.Tests
             using var session = new TestSession();
             session.Api.Enqueue(HttpStatusCode.OK, """
                 [{"chartId":"11111111-1111-4111-8111-111111111111","title":"Example","difficulty":"13+","level":4,
-                "acc":100.235,"comboState":3,"timestamp":"2026-12-22T16:00:00.123Z"}]
+                "acc":100.235,"comboState":3,"userAgent":"TestPlayer/2.2 (desktop)","timestamp":"2026-12-22T16:00:00.123Z"}]
                 """);
 
             var result = await session.Client.Account.GetRecentAsync("a b");
@@ -34,6 +34,7 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(TestSession.ChartId, play.ChartId);
             Assert.Equal(100.235, play.Acc);
             Assert.Equal(ComboState.AP, play.ComboState);
+            Assert.Equal("TestPlayer/2.2 (desktop)", play.UserAgent);
             Assert.Equal("13+", play.Difficulty);
         }
 

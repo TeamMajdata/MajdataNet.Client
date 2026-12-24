@@ -21,7 +21,8 @@ namespace MajdataNet.Client.Tests
             session.Api.Enqueue(HttpStatusCode.OK, """
                 {"levelHash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                 "scores":[{"player":{"id":"0123456789abcdef01234567","username":"demo","nickname":"Blue",
-                "avatarId":"default"},"comboState":4,"acc":101,"timestamp":"2026-12-22T16:00:00.123Z"}]}
+                "avatarId":"default"},"comboState":4,"acc":101,"userAgent":"TestPlayer/2.1",
+                "timestamp":"2026-12-22T16:00:00.123Z"}]}
                 """);
 
             var result = await session.Client.Scores.GetLevelLeaderboardAsync(new string('a', 64));
@@ -33,6 +34,7 @@ namespace MajdataNet.Client.Tests
             Assert.Null(request.Body);
             var item = Assert.Single(result.Value!.Scores);
             Assert.Equal(ComboState.APPlus, item.ComboState);
+            Assert.Equal("TestPlayer/2.1", item.UserAgent);
             Assert.Equal("demo", item.Player.Username);
             Assert.Equal(new string('a', 64), result.Value.LevelHash);
         }
@@ -101,7 +103,7 @@ namespace MajdataNet.Client.Tests
             using var session = new TestSession();
             session.Api.Enqueue(HttpStatusCode.OK, """
                 {"featureOrder":["peak"],"feature":{"peak":123.75},"charts":["11111111-1111-4111-8111-111111111111"],
-                "best":[{"chartLevel":4,"hash":"u/+9gjE3eW1Xv+7aHzaQ0w==",
+                "best":[{"chartLevel":4,"userAgent":"TestPlayer/2.1","hash":"u/+9gjE3eW1Xv+7aHzaQ0w==",
                 "levelHash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","acc":{"dx":101,
                 "classic":98.5},"chartInfo":{"id":"11111111-1111-4111-8111-111111111111","title":"Example"}}],"scoreCount":1,
                 "chartCount":1}
@@ -118,6 +120,7 @@ namespace MajdataNet.Client.Tests
             var score = Assert.Single(rating.Best);
             Assert.Equal(101, score.Acc.Dx);
             Assert.Equal(4, score.ChartLevel);
+            Assert.Equal("TestPlayer/2.1", score.UserAgent);
             Assert.Equal(Assert.Single(rating.Charts), score.ChartInfo!.Id);
         }
 

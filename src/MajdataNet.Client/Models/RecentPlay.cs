@@ -37,5 +37,8 @@ namespace MajdataNet.Client.Models
 
         /// <summary>Gets or sets the time of the play.</summary>
         public DateTimeOffset Timestamp { get; set; }
+
+        /// <summary>Gets or sets the User-Agent sent for this play, if known.</summary>
+        public string? UserAgent { get; set; }
     }
 }

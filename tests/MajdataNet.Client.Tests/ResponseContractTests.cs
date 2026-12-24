@@ -1,6 +1,7 @@
 using MajdataNet.Client.Models;
 using MajdataNet.Client.Tests.Support;
 using System;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
@@ -65,6 +66,29 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(ComboState.APPlus, entry.ComboState);
             Assert.Equal(6, entry.ChartLevel);
             Assert.Null(entry.LevelHash);
+        }
+
+        /// <summary>Accepts explicit nulls and older responses that omit the User-Agent.</summary>
+        /// <returns>The completed assertion task.</returns>
+        [Fact]
+        public async Task ScoresAndPlaysAllowNullOrMissingUserAgents()
+        {
+            using var session = new TestSession();
+            session.Api.Enqueue(HttpStatusCode.OK, """[{"userAgent":null},{}]""");
+            session.Api.Enqueue(HttpStatusCode.OK, """
+                [{"chartId":"11111111-1111-4111-8111-111111111111","userAgent":null},
+                 {"chartId":"11111111-1111-4111-8111-111111111111"}]
+                """);
+            session.Api.Enqueue(HttpStatusCode.OK, """{"scores":[[{"userAgent":null},{}],[],[],[],[],[],[],[]]}""");
+
+            var scores = await session.Client.Account.GetScoresAsync();
+            var plays = await session.Client.Account.GetRecentAsync("demo");
+            var board = await session.Client.Scores.GetLeaderboardAsync(TestSession.ChartId);
+
+            var expected = new string?[] { null, null };
+            Assert.Equal(expected, scores.Value!.Select(score => score.UserAgent));
+            Assert.Equal(expected, plays.Value!.Select(play => play.UserAgent));
+            Assert.Equal(expected, board.Value!.Scores[0].Select(entry => entry.UserAgent));
         }
 
         /// <summary>Checks that an absent business code stays distinct from zero even for a successful status payload.</summary>

@@ -87,6 +87,8 @@ if (result.TryGetValue(out var collection))
 }
 ```
 
+For both score submission methods, set the `User-Agent` header on the supplied `HttpClient`. The service ignores `userAgent` in the JSON body. `RecentPlay.UserAgent` identifies the client used for that play. `AccountScore.UserAgent` (including entries in `PlayerRating.Best`) and `LeaderboardEntry.UserAgent` refer to the last play that set or improved any personal best, which may predate `Timestamp`. All three properties accept a missing or null `userAgent` and return `null` in either case.
+
 `Statistics.GetRatingAsync` reads the detailed score objects in `Best`, including `ChartLevel`, `Acc` and `ChartInfo`. `Charts.GetRadarAsync` preserves the feature order and nullable feature values. Period rankings use an inclusive time range. The period and multi-chart summary POST requests are read-only.
 
 ### Transfers and coauthors

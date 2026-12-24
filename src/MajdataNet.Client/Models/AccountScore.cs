@@ -31,5 +31,8 @@ namespace MajdataNet.Client.Models
 
         /// <summary>Gets or sets the time of the latest submission.</summary>
         public DateTimeOffset Timestamp { get; set; }
+
+        /// <summary>Gets or sets the User-Agent of the last play to set a personal best in any metric, if known.</summary>
+        public string? UserAgent { get; set; }
     }
 }
