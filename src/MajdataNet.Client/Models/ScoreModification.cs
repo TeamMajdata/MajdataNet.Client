@@ -1,3 +1,4 @@
+#nullable enable
 namespace MajdataNet.Client.Models
 {
     /// <summary>Identifies a play that established or improved at least one field of a best score.</summary>
