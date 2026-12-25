@@ -26,6 +26,7 @@ namespace MajdataNet.Client.Internal
     [JsonSerializable(typeof(AuthorizationRequest))]
     [JsonSerializable(typeof(AuthorizationCheck))]
     [JsonSerializable(typeof(ScoreRequest))]
+    [JsonSerializable(typeof(ScoreSubmissionResult))]
     [JsonSerializable(typeof(LegacyScoreRequest))]
     [JsonSerializable(typeof(ChartLeaderboard))]
     [JsonSerializable(typeof(InteractionSummary))]

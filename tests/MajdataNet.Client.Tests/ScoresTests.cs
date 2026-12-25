@@ -72,7 +72,7 @@ namespace MajdataNet.Client.Tests
         public async Task SubmitUsesTheLevelRouteAndAnExactJsonBody()
         {
             using var session = new TestSession();
-            session.Api.Enqueue(HttpStatusCode.OK);
+            session.Api.Enqueue(HttpStatusCode.OK, """{"id":"123456789012345678901234","playRecordId":"abcdefabcdefabcdefabcdef"}""");
             var result = await session.Client.Scores.SubmitAsync(s_levelHash, Score());
             Assert.True(result.IsSuccess);
             var request = session.Api.Single(HttpMethod.Post, "/api3/api/maiscore/level/" + s_levelHash);
@@ -86,6 +86,39 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(1, root.GetProperty("comboState").GetInt32());
             Assert.Equal(99.5, root.GetProperty("acc").GetProperty("dx").GetDouble());
             Assert.Equal(99.25, root.GetProperty("acc").GetProperty("classic").GetDouble());
+        }
+
+        /// <summary>Checks the result-returning method reads both identifiers from a single submission.</summary>
+        /// <returns>The completed assertion task.</returns>
+        [Fact]
+        public async Task SubmitWithResultReturnsServerIdentifiers()
+        {
+            using var session = new TestSession();
+            session.Api.Enqueue(HttpStatusCode.OK, """
+                {"id":"123456789012345678901234","playRecordId":"abcdefabcdefabcdefabcdef"}
+                """);
+
+            var result = await session.Client.Scores.SubmitWithResultAsync(s_levelHash, Score());
+
+            Assert.True(result.TryGetValue(out var identifiers));
+            Assert.Equal("123456789012345678901234", identifiers.Id);
+            Assert.Equal("abcdefabcdefabcdefabcdef", identifiers.PlayRecordId);
+            session.Api.Single(HttpMethod.Post, "/api3/api/maiscore/level/" + s_levelHash);
+        }
+
+        /// <summary>Treats malformed identifiers in a successful submission response as an unknown write outcome.</summary>
+        /// <returns>The completed assertion task.</returns>
+        [Fact]
+        public async Task SubmitWithResultRejectsMissingIdentifiers()
+        {
+            using var session = new TestSession();
+            session.Api.Enqueue(HttpStatusCode.OK, "{}");
+
+            var result = await session.Client.Scores.SubmitWithResultAsync(s_levelHash, Score());
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ApiErrorKind.InvalidResponse, result.Error!.Kind);
+            Assert.True(result.Error.OutcomeUnknown);
         }
 
         /// <summary>Checks an explicit compatibility submission carries a chart hash and difficulty.</summary>
@@ -242,6 +275,7 @@ namespace MajdataNet.Client.Tests
             var scores = session.Client.Scores;
             await Assert.ThrowsAsync<ArgumentException>(() => scores.SubmitAsync(new string('A', 64), Score()));
             await Assert.ThrowsAsync<ArgumentException>(() => scores.SubmitAsync("short", Score()));
+            await Assert.ThrowsAsync<ArgumentException>(() => scores.SubmitWithResultAsync(new string('A', 64), Score()));
             var bad = Score();
             bad.Acc.Dx = double.NaN;
             await Assert.ThrowsAsync<ArgumentException>(() => scores.SubmitAsync(s_levelHash, bad));

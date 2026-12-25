@@ -72,30 +72,36 @@ namespace MajdataNet.Client
             return _transport.SendJsonAsync(request, json.PeriodRankingEntries, cancellationToken, mayChangeState: false);
         }
 
-        /// <summary>Submits a play by level hash. A lost response never triggers a retry or a legacy submission.</summary>
+        /// <summary>Submits a play by level hash without returning the server-assigned identifiers.</summary>
         /// <param name="levelHash">The played level's 64 lowercase hexadecimal characters.</param>
-        /// <param name="score">The chart ID and result, without routing or legacy fields.</param>
+        /// <param name="score">The chart ID and result, including optional IO events, without routing or legacy fields.</param>
         /// <param name="cancellationToken">Cancels the request, which may already have reached the service.</param>
-        /// <returns>The submission outcome. HTTP 200 has no payload.</returns>
+        /// <returns>The submission outcome without the response identifiers. A lost response never triggers a retry or legacy submission.</returns>
         /// <exception cref="ArgumentException">The level hash or score is invalid.</exception>
         /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
         public Task<ApiResult> SubmitAsync(string levelHash, ScoreRequest score, CancellationToken cancellationToken = default)
         {
-            ValidateLevelHash(levelHash);
-            if (score is null)
-            {
-                throw new ArgumentNullException(nameof(score));
-            }
-            ValidateScore(score.Acc, score.DxScore);
-            ValidateRecords(score.Records, nameof(score));
-            var content = ApiJson.Content(score, ProtocolJsonContext.Default.ScoreRequest);
-            var request = _transport.Request(HttpMethod.Post, "maiscore/level/" + levelHash, content);
+            var request = CreateLevelScoreRequest(levelHash, score);
             return _transport.SendEmptyAsync(request, HttpStatusCode.OK, cancellationToken);
+        }
+
+        /// <summary>Submits a play by level hash and reads the identifiers assigned to the best score and this play.</summary>
+        /// <param name="levelHash">The played level's 64 lowercase hexadecimal characters.</param>
+        /// <param name="score">The chart ID and result, including optional IO events, without routing or legacy fields.</param>
+        /// <param name="cancellationToken">Cancels the request, which may already have reached the service.</param>
+        /// <returns>The submission identifiers or an error. A lost or invalid response can leave the outcome unknown and never triggers another submission.</returns>
+        /// <exception cref="ArgumentException">The level hash or score is invalid.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the request.</exception>
+        public Task<ApiResult<ScoreSubmissionResult>> SubmitWithResultAsync(string levelHash, ScoreRequest score,
+            CancellationToken cancellationToken = default)
+        {
+            var request = CreateLevelScoreRequest(levelHash, score);
+            return _transport.SendJsonAsync(request, ProtocolJsonContext.Default.ScoreSubmissionResult, cancellationToken);
         }
 
         /// <summary>Submits a play to the compatibility endpoint selected by the caller.</summary>
         /// <param name="chartId">The played chart.</param>
-        /// <param name="score">The original chart hash, level index and result.</param>
+        /// <param name="score">The original chart hash, level index and result, including optional IO events.</param>
         /// <param name="cancellationToken">Cancels the request, which may already have reached the service.</param>
         /// <returns>The submission outcome. A rejected chart hash is not retried.</returns>
         /// <exception cref="ArgumentException">The score, chart hash or difficulty index is invalid.</exception>
@@ -141,6 +147,24 @@ namespace MajdataNet.Client
             {
                 throw new ArgumentException("The score or accuracy is out of range.");
             }
+        }
+
+        /// <summary>Validates and serializes a play for the level-hash submission route.</summary>
+        /// <param name="levelHash">The played level's 64 lowercase hexadecimal characters.</param>
+        /// <param name="score">The chart ID and result, including optional IO events.</param>
+        /// <returns>The request ready to send to the service.</returns>
+        /// <exception cref="ArgumentException">The level hash, score or IO events are invalid.</exception>
+        private HttpRequestMessage CreateLevelScoreRequest(string levelHash, ScoreRequest score)
+        {
+            ValidateLevelHash(levelHash);
+            if (score is null)
+            {
+                throw new ArgumentNullException(nameof(score));
+            }
+            ValidateScore(score.Acc, score.DxScore);
+            ValidateRecords(score.Records, nameof(score));
+            var content = ApiJson.Content(score, ProtocolJsonContext.Default.ScoreRequest);
+            return _transport.Request(HttpMethod.Post, "maiscore/level/" + levelHash, content);
         }
 
         /// <summary>Validates optional game input events before serialization.</summary>
