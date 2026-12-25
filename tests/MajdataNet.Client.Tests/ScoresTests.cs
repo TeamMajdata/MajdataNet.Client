@@ -229,8 +229,8 @@ namespace MajdataNet.Client.Tests
             var score = Score();
             score.Records =
             [
-                new GameIORecord { Version = 1, InputId = 128, State = 1, TimestampTicks = 10000000 },
-                new GameIORecord { Version = 127, InputId = 255, State = 0, TimestampTicks = int.MinValue }
+                new GameIORecord { Version = 1, InputId = 128, State = 1, TimestampMs = 1000 },
+                new GameIORecord { Version = 127, InputId = 255, State = 0, TimestampMs = int.MinValue }
             ];
 
             Assert.True((await session.Client.Scores.SubmitAsync(s_levelHash, score)).IsSuccess);
@@ -245,11 +245,11 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(1, records[0].GetProperty("version").GetInt32());
             Assert.Equal(128, records[0].GetProperty("inputId").GetInt32());
             Assert.Equal(1, records[0].GetProperty("state").GetInt32());
-            Assert.Equal(10000000, records[0].GetProperty("timestampTicks").GetInt32());
+            Assert.Equal(1000, records[0].GetProperty("timestampMs").GetInt32());
             Assert.Equal(127, records[1].GetProperty("version").GetInt32());
             Assert.Equal(255, records[1].GetProperty("inputId").GetInt32());
             Assert.Equal(0, records[1].GetProperty("state").GetInt32());
-            Assert.Equal(int.MinValue, records[1].GetProperty("timestampTicks").GetInt32());
+            Assert.Equal(int.MinValue, records[1].GetProperty("timestampMs").GetInt32());
             using var empty = JsonDocument.Parse(requests[1].Body!);
             Assert.Equal(0, empty.RootElement.GetProperty("records").GetArrayLength());
             Assert.Equal(174762, GameIORecord.MaxRecordsPerPlay);
@@ -266,7 +266,7 @@ namespace MajdataNet.Client.Tests
             {
                 Hash = "hash",
                 ChartLevel = 4,
-                Records = [new GameIORecord { Version = 3, InputId = 12, State = 1, TimestampTicks = int.MaxValue }]
+                Records = [new GameIORecord { Version = 3, InputId = 12, State = 1, TimestampMs = int.MaxValue }]
             };
 
             Assert.True((await session.Client.Scores.SubmitLegacyAsync(TestSession.ChartId, request)).IsSuccess);
@@ -277,7 +277,7 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(3, record.GetProperty("version").GetInt32());
             Assert.Equal(12, record.GetProperty("inputId").GetInt32());
             Assert.Equal(1, record.GetProperty("state").GetInt32());
-            Assert.Equal(int.MaxValue, record.GetProperty("timestampTicks").GetInt32());
+            Assert.Equal(int.MaxValue, record.GetProperty("timestampMs").GetInt32());
         }
 
         /// <summary>Returns a sorted set of wire property names.</summary>

@@ -16,7 +16,7 @@ namespace MajdataNet.Client.Models
         /// <summary>Gets or sets the input state, either 0 or 1.</summary>
         public byte State { get; set; }
 
-        /// <summary>Gets or sets the signed timestamp in units of 100 nanoseconds from -2147483648 through 2147483647.</summary>
-        public int TimestampTicks { get; set; }
+        /// <summary>Gets or sets the signed timestamp in milliseconds relative to the play, from -2147483648 through 2147483647.</summary>
+        public int TimestampMs { get; set; }
     }
 }
