@@ -66,6 +66,76 @@ namespace MajdataNet.Client.Tests
                 | ScoreModificationType.ComboState, modification.Type);
         }
 
+        /// <summary>Reads a best score with its modification log and without a play identifier.</summary>
+        /// <returns>The completed assertion task.</returns>
+        [Fact]
+        public async Task ScoreDetailsAreReadById()
+        {
+            using var session = new TestSession();
+            const string ScoreId = "123456789012345678901234";
+            session.Api.Enqueue(HttpStatusCode.OK, """
+                {"id":"123456789012345678901234",
+                 "modifications":[{"playRecordId":"abcdefabcdefabcdefabcdef","type":5}],
+                 "playerId":"111111111111111111111111","levelHash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                 "chartId":"11111111-1111-4111-8111-111111111111","acc":{"dx":99.5,"classic":100.25},
+                 "dxScore":1000,"comboState":1,"timestamp":"2026-12-25T00:00:00Z","userAgent":"TestPlayer/2.1"}
+                """);
+
+            var result = await session.Client.Scores.GetDetailsAsync(ScoreId);
+
+            Assert.True(result.TryGetValue(out var details));
+            Assert.Equal(ScoreId, details.Id);
+            Assert.Equal("111111111111111111111111", details.PlayerId);
+            Assert.Equal(TestSession.ChartId, details.ChartId);
+            Assert.Equal(99.5, details.Acc.Dx);
+            Assert.Equal(1000, details.DxScore);
+            Assert.Equal(ComboState.FC, details.ComboState);
+            Assert.Equal("TestPlayer/2.1", details.UserAgent);
+            Assert.Null(details.PlayRecordId);
+            var modification = Assert.Single(details.Modifications!);
+            Assert.Equal("abcdefabcdefabcdefabcdef", modification.PlayRecordId);
+            Assert.Equal(ScoreModificationType.DxAccuracy | ScoreModificationType.DxScore, modification.Type);
+            var request = session.Api.Single(HttpMethod.Get, "/api3/api/maiscore/by-id/" + ScoreId);
+            Assert.Null(request.Body);
+        }
+
+        /// <summary>Reads an individual play without a modification log.</summary>
+        /// <returns>The completed assertion task.</returns>
+        [Fact]
+        public async Task IndividualPlayDetailsUseTheSameLookupRoute()
+        {
+            using var session = new TestSession();
+            const string PlayId = "ABCDEFABCDEFABCDEFABCDEF";
+            session.Api.Enqueue(HttpStatusCode.OK, """
+                {"id":"ABCDEFABCDEFABCDEFABCDEF","playRecordId":"ABCDEFABCDEFABCDEFABCDEF","dxScore":800}
+                """);
+
+            var result = await session.Client.Scores.GetDetailsAsync(PlayId);
+
+            Assert.True(result.TryGetValue(out var details));
+            Assert.Equal(PlayId, details.Id);
+            Assert.Equal(PlayId, details.PlayRecordId);
+            Assert.Equal(800, details.DxScore);
+            Assert.Null(details.Modifications);
+            session.Api.Single(HttpMethod.Get, "/api3/api/maiscore/by-id/" + PlayId);
+        }
+
+        /// <summary>Returns a missing score as a business failure without a retry.</summary>
+        /// <returns>The completed assertion task.</returns>
+        [Fact]
+        public async Task MissingScoreDetailsReturnTheServiceFailure()
+        {
+            using var session = new TestSession();
+            session.Api.Enqueue(HttpStatusCode.NotFound, """{"code":40400,"message":"No such score"}""");
+
+            var result = await session.Client.Scores.GetDetailsAsync(new string('0', 24));
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(HttpStatusCode.NotFound, result.StatusCode);
+            Assert.Equal(ApiReturnCode.NoSuchItem, result.Error!.Code);
+            Assert.False(result.Error.OutcomeUnknown);
+        }
+
         /// <summary>Checks that only the four public fields of the primary protocol are sent without a recording.</summary>
         /// <returns>The completed assertion task.</returns>
         [Fact]
@@ -276,6 +346,8 @@ namespace MajdataNet.Client.Tests
             await Assert.ThrowsAsync<ArgumentException>(() => scores.SubmitAsync(new string('A', 64), Score()));
             await Assert.ThrowsAsync<ArgumentException>(() => scores.SubmitAsync("short", Score()));
             await Assert.ThrowsAsync<ArgumentException>(() => scores.SubmitWithResultAsync(new string('A', 64), Score()));
+            await Assert.ThrowsAsync<ArgumentException>(() => scores.GetDetailsAsync("invalid"));
+            await Assert.ThrowsAsync<ArgumentException>(() => scores.GetDetailsAsync("0123456789abcdef0123456g"));
             var bad = Score();
             bad.Acc.Dx = double.NaN;
             await Assert.ThrowsAsync<ArgumentException>(() => scores.SubmitAsync(s_levelHash, bad));

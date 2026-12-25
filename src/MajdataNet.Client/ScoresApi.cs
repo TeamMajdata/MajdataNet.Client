@@ -72,6 +72,18 @@ namespace MajdataNet.Client
             return _transport.SendJsonAsync(request, json.PeriodRankingEntries, cancellationToken, mayChangeState: false);
         }
 
+        /// <summary>Reads a best score or individual play by its score document identifier.</summary>
+        /// <param name="scoreId">A 24-character hexadecimal best-score or individual-play identifier.</param>
+        /// <param name="cancellationToken">Cancels the operation.</param>
+        /// <returns>The score details, or an error when the identifier is unknown. Raw IO events are not returned.</returns>
+        /// <exception cref="ArgumentException">The score identifier is not 24 hexadecimal characters.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the operation.</exception>
+        public Task<ApiResult<ScoreDetails>> GetDetailsAsync(string scoreId, CancellationToken cancellationToken = default)
+        {
+            ValidateScoreId(scoreId);
+            return _transport.GetAsync("maiscore/by-id/" + scoreId, ProtocolJsonContext.Default.ScoreDetails, cancellationToken);
+        }
+
         /// <summary>Submits a play by level hash without returning the server-assigned identifiers.</summary>
         /// <param name="levelHash">The played level's 64 lowercase hexadecimal characters.</param>
         /// <param name="score">The chart ID and result, including optional IO events, without routing or legacy fields.</param>
@@ -186,6 +198,24 @@ namespace MajdataNet.Client
                 if (record is null || record.Version > 127 || record.State > 1)
                 {
                     throw new ArgumentException("Each IO record needs a version from 0 through 127 and a state of 0 or 1.", name);
+                }
+            }
+        }
+
+        /// <summary>Validates the hexadecimal document identifier used by score lookup.</summary>
+        /// <param name="scoreId">The unescaped identifier.</param>
+        /// <exception cref="ArgumentException">The identifier is not exactly 24 hexadecimal characters.</exception>
+        private static void ValidateScoreId(string scoreId)
+        {
+            if (scoreId is not { Length: 24 })
+            {
+                throw new ArgumentException("A score ID must have 24 hexadecimal characters.", nameof(scoreId));
+            }
+            foreach (var character in scoreId)
+            {
+                if (character is not (>= '0' and <= '9' or >= 'a' and <= 'f' or >= 'A' and <= 'F'))
+                {
+                    throw new ArgumentException("A score ID must be hexadecimal.", nameof(scoreId));
                 }
             }
         }
