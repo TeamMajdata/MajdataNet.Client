@@ -91,6 +91,8 @@ For both score submission methods, set the `User-Agent` header on the supplied `
 
 `AccountScore` and `LeaderboardEntry` expose the stable best-score `Id` and an ordered `Modifications` log. Each entry identifies the source play and contains a bitwise `ScoreModificationType` value describing the fields it established or improved. `RecentPlay` exposes the individual play as both `Id` and `PlayRecordId`. These identifiers and logs default to empty values when an older server omits them.
 
+Both submission request types accept optional `Records` in play order. A `GameIORecord` contains a 7-bit `Version`, an 8-bit `InputId`, a one-bit `State` and a signed 32-bit `TimestampTicks` in `TimeSpan` tick units. Set `Records` to `null` to omit the field or to an empty array to send an empty recording. Each play accepts at most 174,762 events. The SDK rejects an oversized array or an event with invalid version or state before sending the request. Convert a `long` tick count with `checked((int)ticks)` because timestamps are limited to the signed 32-bit range.
+
 `Statistics.GetRatingAsync` reads the detailed score objects in `Best`, including `ChartLevel`, `Acc` and `ChartInfo`. `Charts.GetRadarAsync` preserves the feature order and nullable feature values. Period rankings use an inclusive time range. The period and multi-chart summary POST requests are read-only.
 
 ### Transfers and coauthors

@@ -66,7 +66,7 @@ namespace MajdataNet.Client.Tests
                 | ScoreModificationType.ComboState, modification.Type);
         }
 
-        /// <summary>Checks that only the four public fields of the primary protocol are sent.</summary>
+        /// <summary>Checks that only the four public fields of the primary protocol are sent without a recording.</summary>
         /// <returns>The completed assertion task.</returns>
         [Fact]
         public async Task SubmitUsesTheLevelRouteAndAnExactJsonBody()
@@ -113,6 +113,68 @@ namespace MajdataNet.Client.Tests
             Assert.Equal("a+/=", root.GetProperty("hash").GetString());
             Assert.Equal(4, root.GetProperty("chartLevel").GetInt32());
             Assert.Equal(2, root.GetProperty("comboState").GetInt32());
+        }
+
+        /// <summary>Checks IO events preserve their order and wire fields while an explicit empty array stays present.</summary>
+        /// <returns>The completed assertion task.</returns>
+        [Fact]
+        public async Task SubmitSerializesIoRecordsInPlayOrder()
+        {
+            using var session = new TestSession();
+            session.Api.Enqueue(HttpStatusCode.OK);
+            session.Api.Enqueue(HttpStatusCode.OK);
+            var score = Score();
+            score.Records =
+            [
+                new GameIORecord { Version = 1, InputId = 128, State = 1, TimestampTicks = 10000000 },
+                new GameIORecord { Version = 127, InputId = 255, State = 0, TimestampTicks = int.MinValue }
+            ];
+
+            Assert.True((await session.Client.Scores.SubmitAsync(s_levelHash, score)).IsSuccess);
+            score.Records = [];
+            Assert.True((await session.Client.Scores.SubmitAsync(s_levelHash, score)).IsSuccess);
+
+            var requests = session.Api.Requests;
+            Assert.All(requests, request => Assert.Equal(HttpMethod.Post, request.Method));
+            using var recorded = JsonDocument.Parse(requests[0].Body!);
+            var records = recorded.RootElement.GetProperty("records");
+            Assert.Equal(2, records.GetArrayLength());
+            Assert.Equal(1, records[0].GetProperty("version").GetInt32());
+            Assert.Equal(128, records[0].GetProperty("inputId").GetInt32());
+            Assert.Equal(1, records[0].GetProperty("state").GetInt32());
+            Assert.Equal(10000000, records[0].GetProperty("timestampTicks").GetInt32());
+            Assert.Equal(127, records[1].GetProperty("version").GetInt32());
+            Assert.Equal(255, records[1].GetProperty("inputId").GetInt32());
+            Assert.Equal(0, records[1].GetProperty("state").GetInt32());
+            Assert.Equal(int.MinValue, records[1].GetProperty("timestampTicks").GetInt32());
+            using var empty = JsonDocument.Parse(requests[1].Body!);
+            Assert.Equal(0, empty.RootElement.GetProperty("records").GetArrayLength());
+            Assert.Equal(174762, GameIORecord.MaxRecordsPerPlay);
+        }
+
+        /// <summary>Checks the compatibility submission accepts the same optional IO records.</summary>
+        /// <returns>The completed assertion task.</returns>
+        [Fact]
+        public async Task SubmitLegacySerializesIoRecords()
+        {
+            using var session = new TestSession();
+            session.Api.Enqueue(HttpStatusCode.OK);
+            var request = new LegacyScoreRequest
+            {
+                Hash = "hash",
+                ChartLevel = 4,
+                Records = [new GameIORecord { Version = 3, InputId = 12, State = 1, TimestampTicks = int.MaxValue }]
+            };
+
+            Assert.True((await session.Client.Scores.SubmitLegacyAsync(TestSession.ChartId, request)).IsSuccess);
+
+            var posted = session.Api.Single(HttpMethod.Post, $"/api3/api/maichart/{TestSession.ChartId:D}/score");
+            using var document = JsonDocument.Parse(posted.Body!);
+            var record = Assert.Single(document.RootElement.GetProperty("records").EnumerateArray());
+            Assert.Equal(3, record.GetProperty("version").GetInt32());
+            Assert.Equal(12, record.GetProperty("inputId").GetInt32());
+            Assert.Equal(1, record.GetProperty("state").GetInt32());
+            Assert.Equal(int.MaxValue, record.GetProperty("timestampTicks").GetInt32());
         }
 
         /// <summary>Returns a sorted set of wire property names.</summary>
@@ -183,6 +245,18 @@ namespace MajdataNet.Client.Tests
             var bad = Score();
             bad.Acc.Dx = double.NaN;
             await Assert.ThrowsAsync<ArgumentException>(() => scores.SubmitAsync(s_levelHash, bad));
+            var invalidVersion = Score();
+            invalidVersion.Records = [new GameIORecord { Version = 128 }];
+            await Assert.ThrowsAsync<ArgumentException>(() => scores.SubmitAsync(s_levelHash, invalidVersion));
+            var invalidState = Score();
+            invalidState.Records = [new GameIORecord { State = 2 }];
+            await Assert.ThrowsAsync<ArgumentException>(() => scores.SubmitAsync(s_levelHash, invalidState));
+            var nullRecord = Score();
+            nullRecord.Records = new GameIORecord[] { null! };
+            await Assert.ThrowsAsync<ArgumentException>(() => scores.SubmitAsync(s_levelHash, nullRecord));
+            var tooMany = Score();
+            tooMany.Records = Enumerable.Repeat(new GameIORecord(), GameIORecord.MaxRecordsPerPlay + 1).ToArray();
+            await Assert.ThrowsAsync<ArgumentException>(() => scores.SubmitAsync(s_levelHash, tooMany));
             var legacy = new LegacyScoreRequest { ChartLevel = 7, Hash = "h" };
             await Assert.ThrowsAsync<ArgumentException>(() => scores.SubmitLegacyAsync(TestSession.ChartId, legacy));
             Assert.Empty(session.Api.Requests);

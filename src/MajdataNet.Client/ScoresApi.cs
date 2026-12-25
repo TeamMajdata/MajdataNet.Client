@@ -87,6 +87,7 @@ namespace MajdataNet.Client
                 throw new ArgumentNullException(nameof(score));
             }
             ValidateScore(score.Acc, score.DxScore);
+            ValidateRecords(score.Records, nameof(score));
             var content = ApiJson.Content(score, ProtocolJsonContext.Default.ScoreRequest);
             var request = _transport.Request(HttpMethod.Post, "maiscore/level/" + levelHash, content);
             return _transport.SendEmptyAsync(request, HttpStatusCode.OK, cancellationToken);
@@ -110,6 +111,7 @@ namespace MajdataNet.Client
                 throw new ArgumentException("A chart hash and a level from 0 to 6 are required.", nameof(score));
             }
             ValidateScore(score.Acc, score.DxScore);
+            ValidateRecords(score.Records, nameof(score));
             var content = ApiJson.Content(score, ProtocolJsonContext.Default.LegacyScoreRequest);
             var request = _transport.Request(HttpMethod.Post, $"maichart/{chartId:D}/score", content);
             return _transport.SendEmptyAsync(request, HttpStatusCode.OK, cancellationToken);
@@ -138,6 +140,29 @@ namespace MajdataNet.Client
             if (accuracy is null || accuracy.Dx is not (>= 0 and <= 101) || accuracy.Classic is not (>= 0 and <= 104) || dxScore < 0)
             {
                 throw new ArgumentException("The score or accuracy is out of range.");
+            }
+        }
+
+        /// <summary>Validates optional game input events before serialization.</summary>
+        /// <param name="records">The events in occurrence order, or null when omitted.</param>
+        /// <param name="name">The public argument containing the events.</param>
+        /// <exception cref="ArgumentException">The array is too long or an event is missing or outside protocol bounds.</exception>
+        private static void ValidateRecords(GameIORecord[]? records, string name)
+        {
+            if (records is null)
+            {
+                return;
+            }
+            if (records.Length > GameIORecord.MaxRecordsPerPlay)
+            {
+                throw new ArgumentException("A score can include at most 174762 IO records.", name);
+            }
+            foreach (var record in records)
+            {
+                if (record is null || record.Version > 127 || record.State > 1)
+                {
+                    throw new ArgumentException("Each IO record needs a version from 0 through 127 and a state of 0 or 1.", name);
+                }
             }
         }
 

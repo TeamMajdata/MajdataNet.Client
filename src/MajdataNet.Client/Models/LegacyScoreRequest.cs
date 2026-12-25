@@ -21,5 +21,9 @@ namespace MajdataNet.Client.Models
 
         /// <summary>Gets or sets the combo grade.</summary>
         public ComboState ComboState { get; set; }
+
+        /// <summary>Gets or sets optional input events in occurrence order, or null to omit the recording.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public GameIORecord[]? Records { get; set; }
     }
 }
