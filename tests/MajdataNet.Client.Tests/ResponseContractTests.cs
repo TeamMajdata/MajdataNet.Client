@@ -66,6 +66,8 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(ComboState.APPlus, entry.ComboState);
             Assert.Equal(6, entry.ChartLevel);
             Assert.Null(entry.LevelHash);
+            Assert.Equal(string.Empty, entry.Id);
+            Assert.Empty(entry.Modifications);
         }
 
         /// <summary>Accepts explicit nulls and older responses that omit the User-Agent.</summary>
@@ -89,6 +91,9 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(expected, scores.Value!.Select(score => score.UserAgent));
             Assert.Equal(expected, plays.Value!.Select(play => play.UserAgent));
             Assert.Equal(expected, board.Value!.Scores[0].Select(entry => entry.UserAgent));
+            Assert.All(scores.Value!, score => Assert.Empty(score.Modifications));
+            Assert.All(plays.Value!, play => Assert.Equal(string.Empty, play.PlayRecordId));
+            Assert.All(board.Value!.Scores[0], entry => Assert.Empty(entry.Modifications));
         }
 
         /// <summary>Checks that an absent business code stays distinct from zero even for a successful status payload.</summary>

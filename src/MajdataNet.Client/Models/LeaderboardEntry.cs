@@ -6,6 +6,12 @@ namespace MajdataNet.Client.Models
     /// <summary>Describes one player on a chart leaderboard.</summary>
     public sealed class LeaderboardEntry
     {
+        /// <summary>Gets or sets the stable best-score identifier, or an empty string from an older server.</summary>
+        public string Id { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the ordered plays that established or improved best values.</summary>
+        public ScoreModification[] Modifications { get; set; } = Array.Empty<ScoreModification>();
+
         /// <summary>Gets or sets the public player profile.</summary>
         public UserProfile Player { get; set; } = new();
 

@@ -42,7 +42,9 @@ namespace MajdataNet.Client.Tests
             using var session = new TestSession();
             session.Api.Enqueue(HttpStatusCode.OK, """
                 {"hash":"h","levelHashes":[null,null,null,null,"level",null,null],
-                 "scores":[[],[],[],[],[{"acc":100.5,"comboState":3,"userAgent":"TestPlayer/2.1",
+                 "scores":[[],[],[],[],[{"id":"123456789012345678901234",
+                 "modifications":[{"playRecordId":"abcdefabcdefabcdefabcdef","type":31}],
+                 "acc":100.5,"comboState":3,"userAgent":"TestPlayer/2.1",
                  "timestamp":"2026-01-01T00:00:00Z",
                  "player":{"id":"f00000000000000000000000","username":"u","avatarId":"default","email":null}}],[],[],[]]}
                 """);
@@ -56,6 +58,12 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(ComboState.AP, entry.ComboState);
             Assert.Equal(100.5, entry.Acc);
             Assert.Equal("TestPlayer/2.1", entry.UserAgent);
+            Assert.Equal("123456789012345678901234", entry.Id);
+            var modification = Assert.Single(entry.Modifications);
+            Assert.Equal("abcdefabcdefabcdefabcdef", modification.PlayRecordId);
+            Assert.Equal(ScoreModificationType.Initial | ScoreModificationType.DxAccuracy
+                | ScoreModificationType.ClassicAccuracy | ScoreModificationType.DxScore
+                | ScoreModificationType.ComboState, modification.Type);
         }
 
         /// <summary>Checks that only the four public fields of the primary protocol are sent.</summary>

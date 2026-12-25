@@ -7,6 +7,12 @@ namespace MajdataNet.Client.Models
     /// <summary>Describes a play in the recent history of a named account.</summary>
     public sealed class RecentPlay
     {
+        /// <summary>Gets or sets the play identifier, or an empty string from an older server.</summary>
+        public string Id { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the individual play identifier, or an empty string from an older server.</summary>
+        public string PlayRecordId { get; set; } = string.Empty;
+
         /// <summary>Gets or sets the chart identifier.</summary>
         [JsonRequired]
         public Guid ChartId { get; set; }

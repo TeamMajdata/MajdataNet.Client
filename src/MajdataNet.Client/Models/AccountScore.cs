@@ -7,6 +7,12 @@ namespace MajdataNet.Client.Models
     /// <summary>Describes one best score and its representative chart difficulty.</summary>
     public sealed class AccountScore
     {
+        /// <summary>Gets or sets the stable best-score identifier, or an empty string from an older server.</summary>
+        public string Id { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the ordered plays that established or improved best values.</summary>
+        public ScoreModification[] Modifications { get; set; } = Array.Empty<ScoreModification>();
+
         /// <summary>Gets or sets the best accuracies.</summary>
         public Accuracy Acc { get; set; } = new();
 

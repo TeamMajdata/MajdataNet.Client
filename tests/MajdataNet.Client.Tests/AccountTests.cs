@@ -113,7 +113,8 @@ namespace MajdataNet.Client.Tests
         {
             using var session = new TestSession();
             session.Api.Enqueue(HttpStatusCode.OK, """
-                [{"dxScore":5000000000,"acc":{"dx":100.5,"classic":102.1},"chartLevel":4,"comboState":3,
+                [{"id":"123456789012345678901234","modifications":[{"playRecordId":"abcdefabcdefabcdefabcdef","type":5}],
+                  "dxScore":5000000000,"acc":{"dx":100.5,"classic":102.1},"chartLevel":4,"comboState":3,
                   "hash":"a+/=","levelHash":"abc","userAgent":"TestPlayer/2.1",
                   "chartInfo":{"id":"11111111-1111-4111-8111-111111111111"}}]
                 """);
@@ -132,6 +133,10 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(100.5, score.Acc.Dx);
             Assert.Equal(ComboState.AP, score.ComboState);
             Assert.Equal("TestPlayer/2.1", score.UserAgent);
+            Assert.Equal("123456789012345678901234", score.Id);
+            var modification = Assert.Single(score.Modifications);
+            Assert.Equal("abcdefabcdefabcdefabcdef", modification.PlayRecordId);
+            Assert.Equal(ScoreModificationType.DxAccuracy | ScoreModificationType.DxScore, modification.Type);
             Assert.Equal(TestSession.ChartId, score.ChartInfo!.Id);
             session.Api.Single(HttpMethod.Get, $"/api3/api/account/scores?chartId={TestSession.ChartId:D}"
                 + "&uploader=name&tag=a&tag=b&publicTag=a%26b&hash=a%2B%2F%3D&matchMode=and&fieldMatchMode=and");

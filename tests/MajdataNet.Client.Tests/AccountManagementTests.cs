@@ -20,7 +20,8 @@ namespace MajdataNet.Client.Tests
         {
             using var session = new TestSession();
             session.Api.Enqueue(HttpStatusCode.OK, """
-                [{"chartId":"11111111-1111-4111-8111-111111111111","title":"Example","difficulty":"13+","level":4,
+                [{"id":"123456789012345678901234","playRecordId":"123456789012345678901234",
+                "chartId":"11111111-1111-4111-8111-111111111111","title":"Example","difficulty":"13+","level":4,
                 "acc":100.235,"comboState":3,"userAgent":"TestPlayer/2.2 (desktop)","timestamp":"2026-12-22T16:00:00.123Z"}]
                 """);
 
@@ -31,6 +32,8 @@ namespace MajdataNet.Client.Tests
             var request = session.Api.Single(HttpMethod.Get, "/api3/api/account/recent?username=a%20b");
             Assert.Null(request.Body);
             var play = Assert.Single(result.Value!);
+            Assert.Equal("123456789012345678901234", play.Id);
+            Assert.Equal(play.Id, play.PlayRecordId);
             Assert.Equal(TestSession.ChartId, play.ChartId);
             Assert.Equal(100.235, play.Acc);
             Assert.Equal(ComboState.AP, play.ComboState);
