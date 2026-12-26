@@ -1,15 +1,18 @@
 using MajdataNet.Client.Internal;
 using MajdataNet.Client.Models;
 using System;
+using System.Globalization;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
 #nullable enable
 namespace MajdataNet.Client
 {
-    /// <summary>Reads leaderboards and submits a score once using an explicitly selected protocol.</summary>
+    /// <summary>Reads scores, leaderboards and replays, and submits plays using the selected protocol.</summary>
     public sealed class ScoresApi
     {
         /// <summary>The sender for this group of endpoints.</summary>
@@ -82,6 +85,47 @@ namespace MajdataNet.Client
         {
             ValidateScoreId(scoreId);
             return _transport.GetAsync("maiscore/by-id/" + scoreId, ProtocolJsonContext.Default.ScoreDetails, cancellationToken);
+        }
+
+        /// <summary>Reads the recorded inputs for one individual play.</summary>
+        /// <param name="scoreId">The 24-character hexadecimal play ID, for example <see cref="ScoreModification.PlayRecordId"/>.</param>
+        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <returns>The replay in submission order. A best-score ID or a play without a recording returns HTTP 404.</returns>
+        /// <exception cref="ArgumentException">The score identifier is not 24 hexadecimal characters.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the operation.</exception>
+        public Task<ApiResult<PlayRecord>> GetRecordAsync(string scoreId, CancellationToken cancellationToken = default)
+        {
+            ValidateScoreId(scoreId);
+            var path = "maiscore/" + ApiInput.Segment(scoreId, nameof(scoreId)) + "/record";
+            var request = _transport.Request(HttpMethod.Get, path);
+            return _transport.SendAsync(request, (response, bytes) =>
+            {
+                ApiTransport.RequireStatus(response, HttpStatusCode.OK);
+                var replay = ApiJson.Read(bytes, ProtocolJsonContext.Default.PlayRecord);
+                if (!string.Equals(replay.PlayRecordId, scoreId, StringComparison.OrdinalIgnoreCase) || replay.Records.Length == 0)
+                {
+                    throw new JsonException("Expected a recording for the requested play.");
+                }
+
+                var legacy = replay.Records[0]?.TimestampTicks is not null;
+                replay.RecordSize = legacy ? 11 : 6;
+                if (response.Headers.TryGetValues("X-Record-Size", out var sizes)
+                    && !sizes.SequenceEqual(new[] { replay.RecordSize.ToString(CultureInfo.InvariantCulture) }))
+                {
+                    throw new JsonException("The replay size header disagrees with the event format.");
+                }
+                foreach (var input in replay.Records)
+                {
+                    var valid = legacy
+                        ? input is { TimestampTicks: not null, TimestampMs: null }
+                        : input is { TimestampMs: not null, TimestampTicks: null, Version: <= 127, State: <= 1 };
+                    if (!valid)
+                    {
+                        throw new JsonException("Invalid or mixed replay events.");
+                    }
+                }
+                return replay;
+            }, cancellationToken);
         }
 
         /// <summary>Submits a play by level hash without returning the server-assigned identifiers.</summary>

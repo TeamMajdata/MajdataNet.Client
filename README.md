@@ -1,6 +1,6 @@
 # MajdataNet.Client
 
-A standalone .NET Standard 2.1 client for all 128 current MajdataNET HTTP operations. It exposes the original 31 operations used by MajdataPlay and 97 more. The SDK uses `HttpClient`, `CancellationToken` and System.Text.Json source generation in metadata mode. It has no Unity or backend project references.
+A standalone .NET Standard 2.1 client for all 129 current MajdataNET HTTP operations. It exposes the original 31 operations used by MajdataPlay and 98 more. The SDK uses `HttpClient`, `CancellationToken` and System.Text.Json source generation in metadata mode. It has no Unity or backend project references.
 
 ## Getting started
 
@@ -97,6 +97,10 @@ Both submission request types accept optional `Records` in play order. A `GameIO
 
 `Scores.GetDetailsAsync` reads a best score or an individual play by its 24-character hexadecimal document identifier. Use the identifiers exposed by score lists, recent plays or a result-returning submission. A best-score response includes `Modifications` and leaves `PlayRecordId` null. An individual-play response sets `PlayRecordId` and leaves `Modifications` null. The lookup still works after the chart is deleted and never returns the raw IO recording.
 
+`Scores.GetRecordAsync` takes an individual score ID and returns a `PlayRecord` with the matching `PlayRecordId` and ordered `Records`. Pass a recent play's `Id`, a submission's `PlayRecordId` or the `PlayRecordId` of a chosen best-score modification. A best-score ID or a play without a recording returns HTTP 404. The SDK makes one read and never selects another play.
+
+`PlayRecord.RecordSize` describes the stored bytes per event. Current events (6) have a signed 32-bit `TimestampMs`. Legacy events (11) preserve the signed 64-bit `TimestampTicks` and full-byte version and state. The other timestamp is null. The SDK checks `X-Record-Size` when present and infers the format from the events if the header is missing. Six-byte recordings made before the switch to milliseconds have no unit marker. The service returns their original numbers as `timestampMs`.
+
 `Statistics.GetRatingAsync` reads the detailed score objects in `Best`, including `ChartLevel`, `Acc` and `ChartInfo`. `Charts.GetRadarAsync` preserves the feature order and nullable feature values. Period rankings use an inclusive time range. The period and multi-chart summary POST requests are read-only.
 
 ### Transfers and coauthors
@@ -130,7 +134,7 @@ For uploads, create an `UploadFile` with a wire filename, readable stream and op
 
 ## Operation map
 
-Each row below represents one HTTP verb and route template, relative to the configured API root. Overloads share a row. Request and response models are in `MajdataNet.Client.Models`. This list follows the service’s 128 current endpoints, excluding seven deprecated aliases and fourteen retired operations.
+Each row below represents one HTTP verb and route template, relative to the configured API root. Overloads share a row. Request and response models are in `MajdataNet.Client.Models`. This list follows the service’s 129 current endpoints, excluding seven deprecated aliases and fourteen retired operations.
 
 ### Account, session and server
 
@@ -232,6 +236,7 @@ Each row below represents one HTTP verb and route template, relative to the conf
 | `GET maiscore/leaderboard/chart/by-id/{chartId}` | `Scores.GetLeaderboardAsync` |
 | `POST maiscore/level/{levelHash}` | `Scores.SubmitWithResultAsync`, `Scores.SubmitAsync` |
 | `GET maiscore/by-id/{scoreId}` | `Scores.GetDetailsAsync` |
+| `GET maiscore/{scoreId}/record` | `Scores.GetRecordAsync` |
 | `POST maichart/{chartId}/score` | `Scores.SubmitLegacyAsync` |
 | `GET maiscore/leaderboard/chart/by-level/{levelHash}` | `Scores.GetLevelLeaderboardAsync` |
 | `POST maiscore/leaderboard/period` | `Scores.GetPeriodLeaderboardAsync` |
@@ -328,7 +333,7 @@ dotnet build src/MajdataNet.Client/MajdataNet.Client.csproj -c Release -p:CopyLo
 
 Use a single copy of each compatible runtime assembly in the player. The SDK references System.Text.Json 10.0.16. Its .NET Standard dependency set includes System.Text.Encodings.Web, System.IO.Pipelines, Microsoft.Bcl.AsyncInterfaces and System.Runtime.CompilerServices.Unsafe. MajdataPlay already supplies Unsafe 6.1.2. Keep analyzers, .NET build output and test assemblies out of Unity's runtime plugin directory.
 
-The isolated macOS checks use Unity 6000.3.17f1, .NET Framework compatibility and synthetic HTTP responses with reflection defaults disabled. The test player uses the `net462` asset from System.Runtime.CompilerServices.Unsafe 6.1.2 alongside the other .NET Standard runtime DLLs. They exercised the 127 requests available when those checks were run in the Editor and in Mono Low, Mono Medium and IL2CPP High players. The score lookup added for 128 current operations has not yet been covered by a Unity run.
+The isolated macOS checks use Unity 6000.3.17f1, .NET Framework compatibility and synthetic HTTP responses with reflection defaults disabled. The test player uses the `net462` asset from System.Runtime.CompilerServices.Unsafe 6.1.2 alongside the other .NET Standard runtime DLLs. They exercised the 127 requests available when those checks were run in the Editor and in Mono Low, Mono Medium and IL2CPP High players. Those checks predate score lookup and replay retrieval.
 
 With default Mono High stripping, the player raised `FieldAccessException` on `JsonTypeInfo._createObject` in System.Text.Json. Preserving the assembly via `link.xml` alone did not fix this. On the same Unity version, setting the following environment variable **for the Mono High build process only** let all 127 operations pass.
 
