@@ -7,11 +7,8 @@ namespace MajdataNet.Client.Models
     /// <summary>Describes a play in the recent history of a named account.</summary>
     public sealed class RecentPlay
     {
-        /// <summary>Gets or sets the play identifier, or an empty string from an older server.</summary>
+        /// <summary>Gets or sets the ID for score and replay lookup, or an empty string from an older server.</summary>
         public string Id { get; set; } = string.Empty;
-
-        /// <summary>Gets or sets the individual play identifier, or an empty string from an older server.</summary>
-        public string PlayRecordId { get; set; } = string.Empty;
 
         /// <summary>Gets or sets whether this play has a replay. Defaults to false on older servers.</summary>
         public bool HasRecord { get; set; }

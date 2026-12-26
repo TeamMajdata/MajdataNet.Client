@@ -93,7 +93,6 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(1000, details.DxScore);
             Assert.Equal(ComboState.FC, details.ComboState);
             Assert.Equal("TestPlayer/2.1", details.UserAgent);
-            Assert.Null(details.PlayRecordId);
             Assert.Null(details.HasRecord);
             Assert.NotNull(details.Modifications);
             Assert.Equal(2, details.Modifications.Length);
@@ -114,14 +113,13 @@ namespace MajdataNet.Client.Tests
             using var session = new TestSession();
             const string PlayId = "ABCDEFABCDEFABCDEFABCDEF";
             session.Api.Enqueue(HttpStatusCode.OK, """
-                {"id":"ABCDEFABCDEFABCDEFABCDEF","playRecordId":"ABCDEFABCDEFABCDEFABCDEF","hasRecord":true,"dxScore":800}
+                {"id":"ABCDEFABCDEFABCDEFABCDEF","hasRecord":true,"dxScore":800}
                 """);
 
             var result = await session.Client.Scores.GetDetailsAsync(PlayId);
 
             Assert.True(result.TryGetValue(out var details));
             Assert.Equal(PlayId, details.Id);
-            Assert.Equal(PlayId, details.PlayRecordId);
             Assert.True(details.HasRecord);
             Assert.Equal(800, details.DxScore);
             Assert.Null(details.Modifications);

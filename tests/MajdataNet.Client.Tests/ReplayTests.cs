@@ -54,6 +54,37 @@ namespace MajdataNet.Client.Tests
             Assert.Empty(session.Downloads.Requests);
         }
 
+        /// <summary>Follows a recorded modification to a play and uses its sole ID for the replay.</summary>
+        /// <returns>The completed assertion task.</returns>
+        [Fact]
+        public async Task ModificationAndPlayIdentifyTheSameReplay()
+        {
+            using var session = new TestSession();
+            const string BestId = "123456789012345678901234";
+            session.Api.Enqueue(HttpStatusCode.OK, """
+                {"id":"123456789012345678901234","modifications":[
+                    {"playRecordId":"abcdefabcdefabcdefabcdef","type":31,"hasRecord":true}]}
+                """);
+            session.Api.Enqueue(HttpStatusCode.OK, """{"id":"abcdefabcdefabcdefabcdef","hasRecord":true}""");
+            session.Api.Enqueue(HttpStatusCode.OK, $$"""{"playRecordId":"{{PlayId}}","records":[{{Input}}]}""");
+
+            var scores = session.Client.Scores;
+            var best = await scores.GetDetailsAsync(BestId);
+            var change = Assert.Single(best.Value!.Modifications!);
+            Assert.True(change.HasRecord);
+            var play = await scores.GetDetailsAsync(change.PlayRecordId);
+            Assert.True(play.Value!.HasRecord);
+            Assert.Equal(PlayId, play.Value.Id);
+            var replay = await scores.GetRecordAsync(play.Value.Id);
+
+            Assert.Equal(PlayId, replay.Value!.PlayRecordId);
+            var requests = session.Api.Requests;
+            Assert.Equal(3, requests.Length);
+            Assert.Equal("/api3/api/maiscore/by-id/" + BestId, requests[0].Uri.PathAndQuery);
+            Assert.Equal("/api3/api/maiscore/by-id/" + PlayId, requests[1].Uri.PathAndQuery);
+            Assert.Equal("/api3/api/maiscore/" + PlayId + "/record", requests[2].Uri.PathAndQuery);
+        }
+
         /// <summary>Reads all eight bits of legacy input fields and the complete signed tick count.</summary>
         /// <returns>The completed assertion task.</returns>
         [Fact]

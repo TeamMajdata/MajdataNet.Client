@@ -92,7 +92,7 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(expected, plays.Value!.Select(play => play.UserAgent));
             Assert.Equal(expected, board.Value!.Scores[0].Select(entry => entry.UserAgent));
             Assert.All(scores.Value!, score => Assert.Empty(score.Modifications));
-            Assert.All(plays.Value!, play => Assert.Equal(string.Empty, play.PlayRecordId));
+            Assert.All(plays.Value!, play => Assert.Equal(string.Empty, play.Id));
             Assert.All(plays.Value!, play => Assert.False(play.HasRecord));
             Assert.All(board.Value!.Scores[0], entry => Assert.Empty(entry.Modifications));
         }

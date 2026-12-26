@@ -7,7 +7,7 @@ namespace MajdataNet.Client.Models
     /// <summary>Describes a best score or an individual play independently of the current chart catalog.</summary>
     public sealed class ScoreDetails
     {
-        /// <summary>Gets or sets the identifier of the requested score document.</summary>
+        /// <summary>Gets or sets the score ID. For an individual play, use this ID to request its replay.</summary>
         public string Id { get; set; } = string.Empty;
 
         /// <summary>Gets or sets the identifier of the player.</summary>
@@ -40,9 +40,7 @@ namespace MajdataNet.Client.Models
         public bool? HasRecord { get; set; }
 
         /// <summary>Gets or sets the ordered best-score changes, or null for an individual play.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public ScoreModification[]? Modifications { get; set; }
-
-        /// <summary>Gets or sets the individual play identifier, or null for a best score.</summary>
-        public string? PlayRecordId { get; set; }
     }
 }
