@@ -94,6 +94,8 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(ComboState.FC, details.ComboState);
             Assert.Equal("TestPlayer/2.1", details.UserAgent);
             Assert.Null(details.HasRecord);
+            Assert.Null(details.Detail);
+            Assert.Null(details.JudgeStyle);
             Assert.NotNull(details.Modifications);
             Assert.Equal(2, details.Modifications.Length);
             Assert.False(details.Modifications[0].HasRecord);
@@ -147,6 +149,8 @@ namespace MajdataNet.Client.Tests
             Assert.False(current.Value!.HasRecord);
             Assert.Equal(PlayId, older.Value!.Id);
             Assert.Null(older.Value.HasRecord);
+            Assert.Null(older.Value.Detail);
+            Assert.Null(older.Value.JudgeStyle);
             Assert.Null(best.Value!.HasRecord);
             Assert.False(Assert.Single(best.Value.Modifications!).HasRecord);
         }
@@ -247,6 +251,136 @@ namespace MajdataNet.Client.Tests
             Assert.Equal("a+/=", root.GetProperty("hash").GetString());
             Assert.Equal(4, root.GetProperty("chartLevel").GetInt32());
             Assert.Equal(2, root.GetProperty("comboState").GetInt32());
+        }
+
+        /// <summary>Checks the judgment keys and numeric styles on both score submission routes.</summary>
+        /// <param name="style">The game setting selected by the caller.</param>
+        /// <param name="value">The expected number in the JSON body.</param>
+        /// <returns>The completed assertion task.</returns>
+        [Theory]
+        [InlineData(JudgeStyle.Default, 0)]
+        [InlineData(JudgeStyle.Maji, 1)]
+        [InlineData(JudgeStyle.Gachi, 2)]
+        [InlineData(JudgeStyle.Gori, 3)]
+        public async Task BothScoreFormatsSendJudgments(JudgeStyle style, int value)
+        {
+            using var session = new TestSession();
+            session.Api.Enqueue(HttpStatusCode.OK, """{"id":"123456789012345678901234","playRecordId":"abcdefabcdefabcdefabcdef"}""");
+            session.Api.Enqueue(HttpStatusCode.OK);
+            var detail = new JudgeDetail
+            {
+                Tap = new JudgeInfo
+                {
+                    Miss = 1,
+                    LateGood = 2,
+                    LateGreat3rd = 3,
+                    LateGreat2nd = 4,
+                    LateGreat = 5,
+                    LatePerfect3rd = 6,
+                    LatePerfect2nd = 7,
+                    Perfect = 8,
+                    FastPerfect2nd = 9,
+                    FastPerfect3rd = 10,
+                    FastGreat = 11,
+                    FastGreat2nd = 12,
+                    FastGreat3rd = 13,
+                    FastGood = 14,
+                    TooFast = 15
+                },
+                Hold = new JudgeInfo { Perfect = 16 },
+                Slide = new JudgeInfo { Perfect = 17 },
+                Break = new JudgeInfo { Perfect = 18 },
+                Touch = new JudgeInfo { Perfect = int.MaxValue }
+            };
+            var score = new ScoreRequest { ChartId = TestSession.ChartId, Detail = detail, JudgeStyle = style };
+            var legacy = new LegacyScoreRequest { Hash = "hash", ChartLevel = 4, Detail = detail, JudgeStyle = style };
+
+            Assert.True((await session.Client.Scores.SubmitWithResultAsync(s_levelHash, score)).IsSuccess);
+            Assert.True((await session.Client.Scores.SubmitLegacyAsync(TestSession.ChartId, legacy)).IsSuccess);
+
+            var requests = session.Api.Requests;
+            Assert.Equal(2, requests.Length);
+            Assert.All(requests, request => Assert.Equal(HttpMethod.Post, request.Method));
+            Assert.Equal("/api3/api/maiscore/level/" + s_levelHash, requests[0].Uri.PathAndQuery);
+            Assert.Equal($"/api3/api/maichart/{TestSession.ChartId:D}/score", requests[1].Uri.PathAndQuery);
+            var fields = $$"""
+                "acc":{"dx":0,"classic":0},"dxScore":0,"comboState":0,"judge_style":{{value}},
+                "detail":{
+                    "tap":{"miss":1,"lateGood":2,"lateGreat3rd":3,"lateGreat2nd":4,"lateGreat":5,
+                           "latePerfect3rd":6,"latePerfect2nd":7,"perfect":8,"fastPerfect2nd":9,"fastPerfect3rd":10,
+                           "fastGreat":11,"fastGreat2nd":12,"fastGreat3rd":13,"fastGood":14,"tooFast":15},
+                    "hold":{{PerfectOnly(16)}}, "slide":{{PerfectOnly(17)}},
+                    "break":{{PerfectOnly(18)}}, "touch":{{PerfectOnly(int.MaxValue)}}
+                }
+                """;
+            requests[0].AssertJson($$"""{"chartId":"{{TestSession.ChartId:D}}",{{fields}}}""");
+            requests[1].AssertJson($$"""{"hash":"hash","chartLevel":4,{{fields}}}""");
+        }
+
+        /// <summary>Builds the expected counts when every note of one type is a critical perfect.</summary>
+        /// <param name="count">The number of notes of this type.</param>
+        /// <returns>The JSON object with all fifteen grades.</returns>
+        private static string PerfectOnly(int count)
+        {
+            return $$"""
+                {"miss":0,"lateGood":0,"lateGreat3rd":0,"lateGreat2nd":0,"lateGreat":0,
+                 "latePerfect3rd":0,"latePerfect2nd":0,"perfect":{{count}},"fastPerfect2nd":0,"fastPerfect3rd":0,
+                 "fastGreat":0,"fastGreat2nd":0,"fastGreat3rd":0,"fastGood":0,"tooFast":0}
+                """;
+        }
+
+        /// <summary>Checks that either judgment field can be sent without the other.</summary>
+        /// <returns>The completed assertion task.</returns>
+        [Fact]
+        public async Task SubmittingOneJudgmentFieldOmitsTheOther()
+        {
+            using var session = new TestSession();
+            session.Api.Enqueue(HttpStatusCode.OK);
+            session.Api.Enqueue(HttpStatusCode.OK);
+            var score = Score();
+            score.JudgeStyle = JudgeStyle.Default;
+            Assert.True((await session.Client.Scores.SubmitAsync(s_levelHash, score)).IsSuccess);
+            score.JudgeStyle = null;
+            score.Detail = new JudgeDetail();
+            score.Detail.Break.FastGreat2nd = 3;
+            Assert.True((await session.Client.Scores.SubmitAsync(s_levelHash, score)).IsSuccess);
+
+            var requests = session.Api.Requests;
+            using var style = JsonDocument.Parse(requests[0].Body!);
+            Assert.Equal(0, style.RootElement.GetProperty("judge_style").GetInt32());
+            Assert.False(style.RootElement.TryGetProperty("detail", out _));
+            using var counts = JsonDocument.Parse(requests[1].Body!);
+            Assert.False(counts.RootElement.TryGetProperty("judge_style", out _));
+            var detail = counts.RootElement.GetProperty("detail");
+            Assert.Equal(3, detail.GetProperty("break").GetProperty("fastGreat2nd").GetInt32());
+            Assert.Equal(0, detail.GetProperty("tap").GetProperty("fastGreat2nd").GetInt32());
+        }
+
+        /// <summary>Reads individual grade counts and distinguishes the default style from an absent style.</summary>
+        /// <returns>The completed assertion task.</returns>
+        [Fact]
+        public async Task PlayDetailsReadJudgmentsAndExplicitDefaultStyle()
+        {
+            using var session = new TestSession();
+            const string PlayId = "abcdefabcdefabcdefabcdef";
+            session.Api.Enqueue(HttpStatusCode.OK, """
+                {"id":"abcdefabcdefabcdefabcdef","hasRecord":false,"judge_style":0,
+                 "detail":{"tap":{"miss":1},"hold":{"latePerfect2nd":2},"slide":{"fastGreat3rd":3},
+                           "break":{"perfect":4},"touch":{"tooFast":5}}}
+                """);
+
+            var result = await session.Client.Scores.GetDetailsAsync(PlayId);
+
+            Assert.True(result.TryGetValue(out var play));
+            Assert.Equal(JudgeStyle.Default, play.JudgeStyle);
+            Assert.NotNull(play.Detail);
+            Assert.Equal(1, play.Detail.Tap.Miss);
+            Assert.Equal(2, play.Detail.Hold.LatePerfect2nd);
+            Assert.Equal(3, play.Detail.Slide.FastGreat3rd);
+            Assert.Equal(4, play.Detail.Break.Perfect);
+            Assert.Equal(5, play.Detail.Touch.TooFast);
+            Assert.Equal(0, play.Detail.Touch.Miss);
+            session.Api.Single(HttpMethod.Get, "/api3/api/maiscore/by-id/" + PlayId);
         }
 
         /// <summary>Checks IO events preserve their order and wire fields while an explicit empty array stays present.</summary>

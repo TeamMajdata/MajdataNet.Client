@@ -91,6 +91,38 @@ For both score submission methods, set the `User-Agent` header on the supplied `
 
 `AccountScore` and `LeaderboardEntry` expose the stable best-score `Id` and an ordered `Modifications` log. Each entry identifies the source play and contains a bitwise `ScoreModificationType` value describing the fields it established or improved. `RecentPlay.Id` identifies one individual play. These identifiers and logs default to empty values when an older server omits them.
 
+`ScoreRequest` and `LegacyScoreRequest` accept optional `Detail` and `JudgeStyle` independently. Leave either property null to omit it. The SDK sends `judge_style` as a number matching MajdataPlay's setting. `Default` sends 0, `Maji` 1, `Gachi` 2 and `Gori` 3. `Scores.GetDetailsAsync` returns these fields for the individual play when reported. Both are null for best scores and older responses.
+
+`JudgeDetail` groups counts under `Tap`, `Hold` (including TOUCH HOLD), `Slide`, `Break` and `Touch`. Each `JudgeInfo` starts with 15 zero counts. `Perfect` counts critical perfects. `Miss` and `TooFast` are separate. JSON keys use camel case, for example `detail.tap.lateGreat3rd`. The SDK rejects negative counts, null groups and unknown styles before sending.
+
+```csharp
+var score = new ScoreRequest
+{
+    ChartId = chartId,
+    Acc = new Accuracy { Dx = 100.8, Classic = 100.8 },
+    DxScore = 1132,
+    ComboState = ComboState.FC,
+    JudgeStyle = JudgeStyle.Gachi,
+    Detail = new JudgeDetail
+    {
+        Tap = new JudgeInfo { Perfect = 247, LateGood = 2, FastGreat = 1 },
+        Hold = new JudgeInfo { Perfect = 40 },
+        Slide = new JudgeInfo { Perfect = 30 },
+        Break = new JudgeInfo { Perfect = 30 },
+        Touch = new JudgeInfo { Perfect = 30 }
+    }
+};
+var submission = await client.Scores.SubmitWithResultAsync(levelHash, score, cancellationToken);
+if (submission.TryGetValue(out var ids))
+{
+    var lookup = await client.Scores.GetDetailsAsync(ids.PlayRecordId, cancellationToken);
+    if (lookup.TryGetValue(out var play) && play.Detail is { } detail)
+    {
+        Console.WriteLine(detail.Tap.LateGood);
+    }
+}
+```
+
 Both submission request types accept optional `Records` in play order. A `GameIORecord` contains a 7-bit `Version`, an 8-bit `InputId`, a one-bit `State` and a signed 32-bit `TimestampMs` in milliseconds relative to the play. Set `Records` to `null` to omit the field or to an empty array to send an empty recording. Each play accepts at most 174,762 events. The SDK rejects an oversized array or an event with invalid version or state before sending the request. Convert a `TimeSpan` with `checked((int)time.TotalMilliseconds)` because timestamps are limited to the signed 32-bit range.
 
 `Scores.SubmitWithResultAsync` returns a `ScoreSubmissionResult` with the stable best-score `Id` and the individual `PlayRecordId`. The existing `SubmitAsync` keeps its no-value signature and discards those identifiers. The compatibility `SubmitLegacyAsync` still returns an empty response.

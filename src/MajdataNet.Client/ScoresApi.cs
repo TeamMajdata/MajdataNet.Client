@@ -130,7 +130,7 @@ namespace MajdataNet.Client
 
         /// <summary>Submits a play by level hash without returning the server-assigned identifiers.</summary>
         /// <param name="levelHash">The played level's 64 lowercase hexadecimal characters.</param>
-        /// <param name="score">The chart ID and result, including optional IO events, without routing or legacy fields.</param>
+        /// <param name="score">The chart ID and result, including optional judgments and IO events, without routing or legacy fields.</param>
         /// <param name="cancellationToken">Cancels the request, which may already have reached the service.</param>
         /// <returns>The submission outcome without the response identifiers. A lost response never triggers a retry or legacy submission.</returns>
         /// <exception cref="ArgumentException">The level hash or score is invalid.</exception>
@@ -143,7 +143,7 @@ namespace MajdataNet.Client
 
         /// <summary>Submits a play by level hash and reads the identifiers assigned to the best score and this play.</summary>
         /// <param name="levelHash">The played level's 64 lowercase hexadecimal characters.</param>
-        /// <param name="score">The chart ID and result, including optional IO events, without routing or legacy fields.</param>
+        /// <param name="score">The chart ID and result, including optional judgments and IO events, without routing or legacy fields.</param>
         /// <param name="cancellationToken">Cancels the request, which may already have reached the service.</param>
         /// <returns>The submission identifiers or an error. A lost or invalid response can leave the outcome unknown and never triggers another submission.</returns>
         /// <exception cref="ArgumentException">The level hash or score is invalid.</exception>
@@ -157,7 +157,7 @@ namespace MajdataNet.Client
 
         /// <summary>Submits a play to the compatibility endpoint selected by the caller.</summary>
         /// <param name="chartId">The played chart.</param>
-        /// <param name="score">The original chart hash, level index and result, including optional IO events.</param>
+        /// <param name="score">The original chart hash, level index and result, including optional judgments and IO events.</param>
         /// <param name="cancellationToken">Cancels the request, which may already have reached the service.</param>
         /// <returns>The submission outcome. A rejected chart hash is not retried.</returns>
         /// <exception cref="ArgumentException">The score, chart hash or difficulty index is invalid.</exception>
@@ -172,7 +172,7 @@ namespace MajdataNet.Client
             {
                 throw new ArgumentException("A chart hash and a level from 0 to 6 are required.", nameof(score));
             }
-            ValidateScore(score.Acc, score.DxScore);
+            ValidateScore(score.Acc, score.DxScore, score.Detail, score.JudgeStyle);
             ValidateRecords(score.Records, nameof(score));
             var content = ApiJson.Content(score, ProtocolJsonContext.Default.LegacyScoreRequest);
             var request = _transport.Request(HttpMethod.Post, $"maichart/{chartId:D}/score", content);
@@ -196,18 +196,43 @@ namespace MajdataNet.Client
         /// <summary>Checks the basic numeric constraints common to both submission bodies.</summary>
         /// <param name="accuracy">The DX and classic percentages.</param>
         /// <param name="dxScore">The nonnegative DX score.</param>
-        /// <exception cref="ArgumentException">The accuracy is missing or the score is outside protocol bounds.</exception>
-        private static void ValidateScore(Accuracy accuracy, long dxScore)
+        /// <param name="detail">Optional judgment counts for the five note types.</param>
+        /// <param name="judgeStyle">The reported judgment style, if any.</param>
+        /// <exception cref="ArgumentException">The result or its judgments are outside protocol bounds.</exception>
+        private static void ValidateScore(Accuracy accuracy, long dxScore, JudgeDetail? detail, JudgeStyle? judgeStyle)
         {
             if (accuracy is null || accuracy.Dx is not (>= 0 and <= 101) || accuracy.Classic is not (>= 0 and <= 104) || dxScore < 0)
             {
                 throw new ArgumentException("The score or accuracy is out of range.");
             }
+            if (judgeStyle is < JudgeStyle.Default or > JudgeStyle.Gori)
+            {
+                throw new ArgumentException("The judgment style must be between 0 and 3.", nameof(judgeStyle));
+            }
+            if (detail is not null && (!HasValidCounts(detail.Tap) || !HasValidCounts(detail.Hold)
+                || !HasValidCounts(detail.Slide) || !HasValidCounts(detail.Break) || !HasValidCounts(detail.Touch)))
+            {
+                throw new ArgumentException("Each note type needs nonnegative judgment counts.", nameof(detail));
+            }
+        }
+
+        /// <summary>Checks one note type before serializing a score.</summary>
+        /// <param name="counts">The individual grade counts for the note type.</param>
+        /// <returns>True when the group is present and every count is nonnegative.</returns>
+        private static bool HasValidCounts(JudgeInfo? counts)
+        {
+            return counts is not null
+                && counts.Miss >= 0 && counts.LateGood >= 0
+                && counts.LateGreat3rd >= 0 && counts.LateGreat2nd >= 0 && counts.LateGreat >= 0
+                && counts.LatePerfect3rd >= 0 && counts.LatePerfect2nd >= 0 && counts.Perfect >= 0
+                && counts.FastPerfect2nd >= 0 && counts.FastPerfect3rd >= 0
+                && counts.FastGreat >= 0 && counts.FastGreat2nd >= 0 && counts.FastGreat3rd >= 0
+                && counts.FastGood >= 0 && counts.TooFast >= 0;
         }
 
         /// <summary>Validates and serializes a play for the level-hash submission route.</summary>
         /// <param name="levelHash">The played level's 64 lowercase hexadecimal characters.</param>
-        /// <param name="score">The chart ID and result, including optional IO events.</param>
+        /// <param name="score">The chart ID and result, including optional judgments and IO events.</param>
         /// <returns>The request ready to send to the service.</returns>
         /// <exception cref="ArgumentException">The level hash, score or IO events are invalid.</exception>
         private HttpRequestMessage CreateLevelScoreRequest(string levelHash, ScoreRequest score)
@@ -217,7 +242,7 @@ namespace MajdataNet.Client
             {
                 throw new ArgumentNullException(nameof(score));
             }
-            ValidateScore(score.Acc, score.DxScore);
+            ValidateScore(score.Acc, score.DxScore, score.Detail, score.JudgeStyle);
             ValidateRecords(score.Records, nameof(score));
             var content = ApiJson.Content(score, ProtocolJsonContext.Default.ScoreRequest);
             return _transport.Request(HttpMethod.Post, "maiscore/level/" + levelHash, content);

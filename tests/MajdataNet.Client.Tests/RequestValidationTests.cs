@@ -49,6 +49,34 @@ namespace MajdataNet.Client.Tests
             Assert.Equal("/api3/api/account/scores", session.Api.Requests[1].Uri.PathAndQuery);
         }
 
+        /// <summary>Rejects invalid judgments on both score routes without sending a play.</summary>
+        /// <returns>The completed assertion task.</returns>
+        [Fact]
+        public async Task BothScoreFormatsRejectInvalidJudgments()
+        {
+            using var session = new TestSession();
+            var api = session.Client.Scores;
+            var levelHash = new string('a', 64);
+            (JudgeDetail? Detail, JudgeStyle? Style)[] invalid =
+            [
+                (null, (JudgeStyle)(-1)),
+                (null, (JudgeStyle)4),
+                (new JudgeDetail { Tap = null! }, null),
+                (new JudgeDetail { Hold = new JudgeInfo { LateGood = -1 } }, null),
+                (new JudgeDetail { Slide = new JudgeInfo { FastGreat3rd = -1 } }, null),
+                (new JudgeDetail { Break = new JudgeInfo { Perfect = -1 } }, null),
+                (new JudgeDetail { Touch = new JudgeInfo { TooFast = -1 } }, null)
+            ];
+            foreach (var (detail, style) in invalid)
+            {
+                var current = new ScoreRequest { ChartId = TestSession.ChartId, Detail = detail, JudgeStyle = style };
+                var legacy = new LegacyScoreRequest { Hash = "hash", Detail = detail, JudgeStyle = style };
+                await Assert.ThrowsAsync<ArgumentException>(() => api.SubmitAsync(levelHash, current));
+                await Assert.ThrowsAsync<ArgumentException>(() => api.SubmitLegacyAsync(TestSession.ChartId, legacy));
+            }
+            Assert.Empty(session.Api.Requests);
+        }
+
         /// <summary>Rejects invalid numeric inputs before serialization.</summary>
         /// <param name="dx">The DX percentage.</param>
         /// <param name="classic">The classic percentage.</param>

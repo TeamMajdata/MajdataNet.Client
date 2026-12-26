@@ -29,6 +29,15 @@ namespace MajdataNet.Client.Models
         /// <summary>Gets or sets the recorded combo grade.</summary>
         public ComboState ComboState { get; set; }
 
+        /// <summary>Gets or sets the counts by note type and grade, or null for best scores or unreported counts.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JudgeDetail? Detail { get; set; }
+
+        /// <summary>Gets or sets the judgment style, or null for best scores or an unreported style.</summary>
+        [JsonPropertyName("judge_style")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JudgeStyle? JudgeStyle { get; set; }
+
         /// <summary>Gets or sets the time of the play or the latest best-score submission.</summary>
         public DateTimeOffset Timestamp { get; set; }
 

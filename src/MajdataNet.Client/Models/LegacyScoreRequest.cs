@@ -22,6 +22,15 @@ namespace MajdataNet.Client.Models
         /// <summary>Gets or sets the combo grade.</summary>
         public ComboState ComboState { get; set; }
 
+        /// <summary>Gets or sets the counts by note type and grade, or null to omit them.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JudgeDetail? Detail { get; set; }
+
+        /// <summary>Gets or sets the judgment style, or null to omit it. The default style is sent as zero.</summary>
+        [JsonPropertyName("judge_style")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JudgeStyle? JudgeStyle { get; set; }
+
         /// <summary>Gets or sets optional input events in occurrence order, or null to omit the recording.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public GameIORecord[]? Records { get; set; }
