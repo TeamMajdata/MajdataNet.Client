@@ -43,7 +43,7 @@ namespace MajdataNet.Client.Tests
             session.Api.Enqueue(HttpStatusCode.OK, """
                 {"hash":"h","levelHashes":[null,null,null,null,"level",null,null],
                  "scores":[[],[],[],[],[{"id":"123456789012345678901234",
-                 "modifications":[{"playRecordId":"abcdefabcdefabcdefabcdef","type":31}],
+                 "modifications":[{"playRecordId":"abcdefabcdefabcdefabcdef","type":31,"hasRecord":true}],
                  "acc":100.5,"comboState":3,"userAgent":"TestPlayer/2.1",
                  "timestamp":"2026-01-01T00:00:00Z",
                  "player":{"id":"f00000000000000000000000","username":"u","avatarId":"default","email":null}}],[],[],[]]}
@@ -61,6 +61,7 @@ namespace MajdataNet.Client.Tests
             Assert.Equal("123456789012345678901234", entry.Id);
             var modification = Assert.Single(entry.Modifications);
             Assert.Equal("abcdefabcdefabcdefabcdef", modification.PlayRecordId);
+            Assert.True(modification.HasRecord);
             Assert.Equal(ScoreModificationType.Initial | ScoreModificationType.DxAccuracy
                 | ScoreModificationType.ClassicAccuracy | ScoreModificationType.DxScore
                 | ScoreModificationType.ComboState, modification.Type);
@@ -75,7 +76,8 @@ namespace MajdataNet.Client.Tests
             const string ScoreId = "123456789012345678901234";
             session.Api.Enqueue(HttpStatusCode.OK, """
                 {"id":"123456789012345678901234",
-                 "modifications":[{"playRecordId":"abcdefabcdefabcdefabcdef","type":5}],
+                 "modifications":[{"playRecordId":"222222222222222222222222","type":31,"hasRecord":false},
+                                  {"playRecordId":"abcdefabcdefabcdefabcdef","type":5,"hasRecord":true}],
                  "playerId":"111111111111111111111111","levelHash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                  "chartId":"11111111-1111-4111-8111-111111111111","acc":{"dx":99.5,"classic":100.25},
                  "dxScore":1000,"comboState":1,"timestamp":"2026-12-25T00:00:00Z","userAgent":"TestPlayer/2.1"}
@@ -92,7 +94,12 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(ComboState.FC, details.ComboState);
             Assert.Equal("TestPlayer/2.1", details.UserAgent);
             Assert.Null(details.PlayRecordId);
-            var modification = Assert.Single(details.Modifications!);
+            Assert.Null(details.HasRecord);
+            Assert.NotNull(details.Modifications);
+            Assert.Equal(2, details.Modifications.Length);
+            Assert.False(details.Modifications[0].HasRecord);
+            var modification = details.Modifications[1];
+            Assert.True(modification.HasRecord);
             Assert.Equal("abcdefabcdefabcdefabcdef", modification.PlayRecordId);
             Assert.Equal(ScoreModificationType.DxAccuracy | ScoreModificationType.DxScore, modification.Type);
             var request = session.Api.Single(HttpMethod.Get, "/api3/api/maiscore/by-id/" + ScoreId);
@@ -107,7 +114,7 @@ namespace MajdataNet.Client.Tests
             using var session = new TestSession();
             const string PlayId = "ABCDEFABCDEFABCDEFABCDEF";
             session.Api.Enqueue(HttpStatusCode.OK, """
-                {"id":"ABCDEFABCDEFABCDEFABCDEF","playRecordId":"ABCDEFABCDEFABCDEFABCDEF","dxScore":800}
+                {"id":"ABCDEFABCDEFABCDEFABCDEF","playRecordId":"ABCDEFABCDEFABCDEFABCDEF","hasRecord":true,"dxScore":800}
                 """);
 
             var result = await session.Client.Scores.GetDetailsAsync(PlayId);
@@ -115,9 +122,35 @@ namespace MajdataNet.Client.Tests
             Assert.True(result.TryGetValue(out var details));
             Assert.Equal(PlayId, details.Id);
             Assert.Equal(PlayId, details.PlayRecordId);
+            Assert.True(details.HasRecord);
             Assert.Equal(800, details.DxScore);
             Assert.Null(details.Modifications);
             session.Api.Single(HttpMethod.Get, "/api3/api/maiscore/by-id/" + PlayId);
+        }
+
+        /// <summary>Distinguishes an explicit false flag from an older server that omits replay availability.</summary>
+        /// <returns>The completed assertion task.</returns>
+        [Fact]
+        public async Task ReplayAvailabilityKeepsMissingAndFalseDistinct()
+        {
+            using var session = new TestSession();
+            const string PlayId = "abcdefabcdefabcdefabcdef";
+            const string BestId = "123456789012345678901234";
+            session.Api.Enqueue(HttpStatusCode.OK, """{"id":"abcdefabcdefabcdefabcdef","hasRecord":false}""");
+            session.Api.Enqueue(HttpStatusCode.OK, """{"id":"abcdefabcdefabcdefabcdef","playRecordId":"abcdefabcdefabcdefabcdef"}""");
+            session.Api.Enqueue(HttpStatusCode.OK, """
+                {"id":"123456789012345678901234","modifications":[{"playRecordId":"abcdefabcdefabcdefabcdef","type":1}]}
+                """);
+
+            var current = await session.Client.Scores.GetDetailsAsync(PlayId);
+            var older = await session.Client.Scores.GetDetailsAsync(PlayId);
+            var best = await session.Client.Scores.GetDetailsAsync(BestId);
+
+            Assert.False(current.Value!.HasRecord);
+            Assert.Equal(PlayId, older.Value!.Id);
+            Assert.Null(older.Value.HasRecord);
+            Assert.Null(best.Value!.HasRecord);
+            Assert.False(Assert.Single(best.Value.Modifications!).HasRecord);
         }
 
         /// <summary>Returns a missing score as a business failure without a retry.</summary>

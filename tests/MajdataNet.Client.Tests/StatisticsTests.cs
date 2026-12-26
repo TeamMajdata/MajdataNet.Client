@@ -21,7 +21,7 @@ namespace MajdataNet.Client.Tests
             session.Api.Enqueue(HttpStatusCode.OK, """
                 {"levelHash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                 "scores":[{"id":"123456789012345678901234",
-                "modifications":[{"playRecordId":"abcdefabcdefabcdefabcdef","type":1}],
+                "modifications":[{"playRecordId":"abcdefabcdefabcdefabcdef","type":1,"hasRecord":true}],
                 "player":{"id":"0123456789abcdef01234567","username":"demo","nickname":"Blue",
                 "avatarId":"default"},"comboState":4,"acc":101,"userAgent":"TestPlayer/2.1",
                 "timestamp":"2026-12-22T16:00:00.123Z"}]}
@@ -38,7 +38,9 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(ComboState.APPlus, item.ComboState);
             Assert.Equal("TestPlayer/2.1", item.UserAgent);
             Assert.Equal("123456789012345678901234", item.Id);
-            Assert.Equal(ScoreModificationType.DxAccuracy, Assert.Single(item.Modifications).Type);
+            var modification = Assert.Single(item.Modifications);
+            Assert.Equal(ScoreModificationType.DxAccuracy, modification.Type);
+            Assert.True(modification.HasRecord);
             Assert.Equal("demo", item.Player.Username);
             Assert.Equal(new string('a', 64), result.Value.LevelHash);
         }
@@ -108,7 +110,7 @@ namespace MajdataNet.Client.Tests
             session.Api.Enqueue(HttpStatusCode.OK, """
                 {"featureOrder":["peak"],"feature":{"peak":123.75},"charts":["11111111-1111-4111-8111-111111111111"],
                 "best":[{"id":"123456789012345678901234",
-                "modifications":[{"playRecordId":"abcdefabcdefabcdefabcdef","type":2}],
+                "modifications":[{"playRecordId":"abcdefabcdefabcdefabcdef","type":2,"hasRecord":true}],
                 "chartLevel":4,"userAgent":"TestPlayer/2.1","hash":"u/+9gjE3eW1Xv+7aHzaQ0w==",
                 "levelHash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","acc":{"dx":101,
                 "classic":98.5},"chartInfo":{"id":"11111111-1111-4111-8111-111111111111","title":"Example"}}],"scoreCount":1,
@@ -128,7 +130,9 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(4, score.ChartLevel);
             Assert.Equal("TestPlayer/2.1", score.UserAgent);
             Assert.Equal("123456789012345678901234", score.Id);
-            Assert.Equal(ScoreModificationType.ClassicAccuracy, Assert.Single(score.Modifications).Type);
+            var modification = Assert.Single(score.Modifications);
+            Assert.Equal(ScoreModificationType.ClassicAccuracy, modification.Type);
+            Assert.True(modification.HasRecord);
             Assert.Equal(Assert.Single(rating.Charts), score.ChartInfo!.Id);
         }
 

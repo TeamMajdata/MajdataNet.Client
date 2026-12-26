@@ -99,6 +99,27 @@ Both submission request types accept optional `Records` in play order. A `GameIO
 
 `Scores.GetRecordAsync` takes an individual score ID and returns a `PlayRecord` with the matching `PlayRecordId` and ordered `Records`. Pass a recent play's `Id`, a submission's `PlayRecordId` or the `PlayRecordId` of a chosen best-score modification. A best-score ID or a play without a recording returns HTTP 404. The SDK makes one read and never selects another play.
 
+Check `RecentPlay.HasRecord` or `ScoreModification.HasRecord` before offering a replay. Both default to false when an older server omits the flag. `ScoreDetails.HasRecord` is nullable. It is true or false for a current individual play and null for a best score or an older response without the flag. Availability is checked at query time, so handle a later 404 even when the flag was true.
+
+```csharp
+var result = await client.Scores.GetDetailsAsync(bestScoreId, cancellationToken);
+if (result.TryGetValue(out var best) && best.Modifications is { } changes)
+{
+    foreach (var change in changes)
+    {
+        if (change.HasRecord)
+        {
+            var replay = await client.Scores.GetRecordAsync(change.PlayRecordId, cancellationToken);
+            if (replay.TryGetValue(out var play))
+            {
+                Console.WriteLine(play.Records.Length);
+            }
+            break;
+        }
+    }
+}
+```
+
 `PlayRecord.RecordSize` describes the stored bytes per event. Current events (6) have a signed 32-bit `TimestampMs`. Legacy events (11) preserve the signed 64-bit `TimestampTicks` and full-byte version and state. The other timestamp is null. The SDK checks `X-Record-Size` when present and infers the format from the events if the header is missing. Six-byte recordings made before the switch to milliseconds have no unit marker. The service returns their original numbers as `timestampMs`.
 
 `Statistics.GetRatingAsync` reads the detailed score objects in `Best`, including `ChartLevel`, `Acc` and `ChartInfo`. `Charts.GetRadarAsync` preserves the feature order and nullable feature values. Period rankings use an inclusive time range. The period and multi-chart summary POST requests are read-only.

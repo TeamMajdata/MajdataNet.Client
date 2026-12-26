@@ -35,6 +35,10 @@ namespace MajdataNet.Client.Models
         /// <summary>Gets or sets the User-Agent of the play or latest best-score improvement, if known.</summary>
         public string? UserAgent { get; set; }
 
+        /// <summary>Gets or sets whether this play has a replay, or null for a best score or an older server.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? HasRecord { get; set; }
+
         /// <summary>Gets or sets the ordered best-score changes, or null for an individual play.</summary>
         public ScoreModification[]? Modifications { get; set; }
 

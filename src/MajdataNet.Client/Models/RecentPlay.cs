@@ -13,6 +13,9 @@ namespace MajdataNet.Client.Models
         /// <summary>Gets or sets the individual play identifier, or an empty string from an older server.</summary>
         public string PlayRecordId { get; set; } = string.Empty;
 
+        /// <summary>Gets or sets whether this play has a replay. Defaults to false on older servers.</summary>
+        public bool HasRecord { get; set; }
+
         /// <summary>Gets or sets the chart identifier.</summary>
         [JsonRequired]
         public Guid ChartId { get; set; }
