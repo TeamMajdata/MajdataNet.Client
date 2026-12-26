@@ -27,7 +27,7 @@ namespace MajdataNet.Client.Tests
         {
             using var session = new TestSession();
             var response = session.Api.Enqueue(HttpStatusCode.OK, """
-                {"playRecordId":"abcdefabcdefabcdefabcdef","records":[
+                {"play_record_id":"abcdefabcdefabcdefabcdef","records":[
                   {"version":127,"inputId":127,"state":1,"timestampMs":2147483647},
                   {"version":0,"inputId":128,"state":0,"timestampMs":-2147483648}]}
                 """);
@@ -63,10 +63,10 @@ namespace MajdataNet.Client.Tests
             const string BestId = "123456789012345678901234";
             session.Api.Enqueue(HttpStatusCode.OK, """
                 {"id":"123456789012345678901234","modifications":[
-                    {"playRecordId":"abcdefabcdefabcdefabcdef","type":31,"hasRecord":true}]}
+                    {"play_record_id":"abcdefabcdefabcdefabcdef","type":31,"hasRecord":true}]}
                 """);
             session.Api.Enqueue(HttpStatusCode.OK, """{"id":"abcdefabcdefabcdefabcdef","hasRecord":true}""");
-            session.Api.Enqueue(HttpStatusCode.OK, $$"""{"playRecordId":"{{PlayId}}","records":[{{Input}}]}""");
+            session.Api.Enqueue(HttpStatusCode.OK, $$"""{"play_record_id":"{{PlayId}}","records":[{{Input}}]}""");
 
             var scores = session.Client.Scores;
             var best = await scores.GetDetailsAsync(BestId);
@@ -92,7 +92,7 @@ namespace MajdataNet.Client.Tests
         {
             using var session = new TestSession();
             var response = session.Api.Enqueue(HttpStatusCode.OK, """
-                {"playRecordId":"abcdefabcdefabcdefabcdef","records":[
+                {"play_record_id":"abcdefabcdefabcdefabcdef","records":[
                   {"version":255,"inputId":0,"state":128,"timestampTicks":-9223372036854775808},
                   {"version":128,"inputId":255,"state":255,"timestampTicks":9223372036854775807}]}
                 """);
@@ -118,7 +118,7 @@ namespace MajdataNet.Client.Tests
         public async Task ReadsZeroTimestampWithoutTheOptionalHeader()
         {
             using var session = new TestSession();
-            session.Api.Enqueue(HttpStatusCode.OK, $$"""{"playRecordId":"{{PlayId}}","records":[{{Input}}]}""");
+            session.Api.Enqueue(HttpStatusCode.OK, $$"""{"play_record_id":"{{PlayId}}","records":[{{Input}}]}""");
 
             var result = await session.Client.Scores.GetRecordAsync(PlayId);
 
@@ -147,7 +147,7 @@ namespace MajdataNet.Client.Tests
         public async Task RejectsInvalidRecords(string records, string? header)
         {
             using var session = new TestSession();
-            var response = session.Api.Enqueue(HttpStatusCode.OK, $$"""{"playRecordId":"{{PlayId}}","records":{{records}}}""");
+            var response = session.Api.Enqueue(HttpStatusCode.OK, $$"""{"play_record_id":"{{PlayId}}","records":{{records}}}""");
             if (header is not null)
             {
                 response.Headers.Add("X-Record-Size", header);
@@ -168,9 +168,9 @@ namespace MajdataNet.Client.Tests
         [Theory]
         [InlineData(204, "")]
         [InlineData(200, "{}")]
-        [InlineData(200, """{"playRecordId":"abcdefabcdefabcdefabcdef"}""")]
+        [InlineData(200, """{"play_record_id":"abcdefabcdefabcdefabcdef"}""")]
         [InlineData(200, """{"records":[""" + Input + "]}")]
-        [InlineData(200, """{"playRecordId":"123456789012345678901234","records":[""" + Input + "]}")]
+        [InlineData(200, """{"play_record_id":"123456789012345678901234","records":[""" + Input + "]}")]
         public async Task RejectsUnexpectedSuccess(int status, string body)
         {
             using var session = new TestSession();

@@ -125,7 +125,7 @@ if (submission.TryGetValue(out var ids))
 
 Both submission request types accept optional `Records` in play order. A `GameIORecord` contains a 7-bit `Version`, an 8-bit `InputId`, a one-bit `State` and a signed 32-bit `TimestampMs` in milliseconds relative to the play. Set `Records` to `null` to omit the field or to an empty array to send an empty recording. Each play accepts at most 174,762 events. The SDK rejects an oversized array or an event with invalid version or state before sending the request. Convert a `TimeSpan` with `checked((int)time.TotalMilliseconds)` because timestamps are limited to the signed 32-bit range.
 
-`Scores.SubmitWithResultAsync` returns a `ScoreSubmissionResult` with the stable best-score `Id` and the individual `PlayRecordId`. The existing `SubmitAsync` keeps its no-value signature and discards those identifiers. The compatibility `SubmitLegacyAsync` still returns an empty response.
+`Scores.SubmitWithResultAsync` returns a `ScoreSubmissionResult` with the stable best-score `Id` and the individual `PlayRecordId`. The JSON field `play_record_id` maps to `PlayRecordId` on `ScoreSubmissionResult`, `ScoreModification` and `PlayRecord`. The existing `SubmitAsync` keeps its no-value signature and discards those identifiers. The compatibility `SubmitLegacyAsync` still returns an empty response.
 
 `Scores.GetDetailsAsync` reads a best score or an individual play by its 24-character hexadecimal document identifier. Use the identifiers exposed by score lists, recent plays or a result-returning submission. A best score has a `Modifications` array, which can be empty. An individual play uses its own `Id` and leaves `Modifications` null. The lookup still works after the chart is deleted and never returns the raw IO recording.
 

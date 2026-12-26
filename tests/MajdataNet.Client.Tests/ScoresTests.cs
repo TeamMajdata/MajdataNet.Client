@@ -43,7 +43,7 @@ namespace MajdataNet.Client.Tests
             session.Api.Enqueue(HttpStatusCode.OK, """
                 {"hash":"h","levelHashes":[null,null,null,null,"level",null,null],
                  "scores":[[],[],[],[],[{"id":"123456789012345678901234",
-                 "modifications":[{"playRecordId":"abcdefabcdefabcdefabcdef","type":31,"hasRecord":true}],
+                 "modifications":[{"play_record_id":"abcdefabcdefabcdefabcdef","type":31,"hasRecord":true}],
                  "acc":100.5,"comboState":3,"userAgent":"TestPlayer/2.1",
                  "timestamp":"2026-01-01T00:00:00Z",
                  "player":{"id":"f00000000000000000000000","username":"u","avatarId":"default","email":null}}],[],[],[]]}
@@ -76,8 +76,8 @@ namespace MajdataNet.Client.Tests
             const string ScoreId = "123456789012345678901234";
             session.Api.Enqueue(HttpStatusCode.OK, """
                 {"id":"123456789012345678901234",
-                 "modifications":[{"playRecordId":"222222222222222222222222","type":31,"hasRecord":false},
-                                  {"playRecordId":"abcdefabcdefabcdefabcdef","type":5,"hasRecord":true}],
+                 "modifications":[{"play_record_id":"222222222222222222222222","type":31,"hasRecord":false},
+                                  {"play_record_id":"abcdefabcdefabcdefabcdef","type":5,"hasRecord":true}],
                  "playerId":"111111111111111111111111","levelHash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                  "chartId":"11111111-1111-4111-8111-111111111111","acc":{"dx":99.5,"classic":100.25},
                  "dxScore":1000,"comboState":1,"timestamp":"2026-12-25T00:00:00Z","userAgent":"TestPlayer/2.1"}
@@ -105,6 +105,25 @@ namespace MajdataNet.Client.Tests
             Assert.Equal(ScoreModificationType.DxAccuracy | ScoreModificationType.DxScore, modification.Type);
             var request = session.Api.Single(HttpMethod.Get, "/api3/api/maiscore/by-id/" + ScoreId);
             Assert.Null(request.Body);
+        }
+
+        /// <summary>Rejects best-score changes that omit the source play identifier.</summary>
+        /// <returns>The completed assertion task.</returns>
+        [Fact]
+        public async Task ScoreModificationRequiresTheSourcePlayId()
+        {
+            using var session = new TestSession();
+            const string ScoreId = "123456789012345678901234";
+            session.Api.Enqueue(HttpStatusCode.OK, """
+                {"id":"123456789012345678901234","modifications":[{"type":1,"hasRecord":true}]}
+                """);
+
+            var result = await session.Client.Scores.GetDetailsAsync(ScoreId);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ApiErrorKind.InvalidResponse, result.Error!.Kind);
+            Assert.Null(result.Value);
+            session.Api.Single(HttpMethod.Get, "/api3/api/maiscore/by-id/" + ScoreId);
         }
 
         /// <summary>Reads an individual play without a modification log.</summary>
@@ -137,9 +156,9 @@ namespace MajdataNet.Client.Tests
             const string PlayId = "abcdefabcdefabcdefabcdef";
             const string BestId = "123456789012345678901234";
             session.Api.Enqueue(HttpStatusCode.OK, """{"id":"abcdefabcdefabcdefabcdef","hasRecord":false}""");
-            session.Api.Enqueue(HttpStatusCode.OK, """{"id":"abcdefabcdefabcdefabcdef","playRecordId":"abcdefabcdefabcdefabcdef"}""");
+            session.Api.Enqueue(HttpStatusCode.OK, """{"id":"abcdefabcdefabcdefabcdef"}""");
             session.Api.Enqueue(HttpStatusCode.OK, """
-                {"id":"123456789012345678901234","modifications":[{"playRecordId":"abcdefabcdefabcdefabcdef","type":1}]}
+                {"id":"123456789012345678901234","modifications":[{"play_record_id":"abcdefabcdefabcdefabcdef","type":1}]}
                 """);
 
             var current = await session.Client.Scores.GetDetailsAsync(PlayId);
@@ -177,7 +196,7 @@ namespace MajdataNet.Client.Tests
         public async Task SubmitUsesTheLevelRouteAndAnExactJsonBody()
         {
             using var session = new TestSession();
-            session.Api.Enqueue(HttpStatusCode.OK, """{"id":"123456789012345678901234","playRecordId":"abcdefabcdefabcdefabcdef"}""");
+            session.Api.Enqueue(HttpStatusCode.OK, """{"id":"123456789012345678901234","play_record_id":"abcdefabcdefabcdefabcdef"}""");
             var result = await session.Client.Scores.SubmitAsync(s_levelHash, Score());
             Assert.True(result.IsSuccess);
             var request = session.Api.Single(HttpMethod.Post, "/api3/api/maiscore/level/" + s_levelHash);
@@ -200,7 +219,7 @@ namespace MajdataNet.Client.Tests
         {
             using var session = new TestSession();
             session.Api.Enqueue(HttpStatusCode.OK, """
-                {"id":"123456789012345678901234","playRecordId":"abcdefabcdefabcdefabcdef"}
+                {"id":"123456789012345678901234","play_record_id":"abcdefabcdefabcdefabcdef"}
                 """);
 
             var result = await session.Client.Scores.SubmitWithResultAsync(s_levelHash, Score());
@@ -211,13 +230,17 @@ namespace MajdataNet.Client.Tests
             session.Api.Single(HttpMethod.Post, "/api3/api/maiscore/level/" + s_levelHash);
         }
 
-        /// <summary>Treats malformed identifiers in a successful submission response as an unknown write outcome.</summary>
+        /// <summary>Treats missing identifiers in a successful submission response as an unknown write outcome.</summary>
+        /// <param name="body">A submission response missing at least one identifier.</param>
         /// <returns>The completed assertion task.</returns>
-        [Fact]
-        public async Task SubmitWithResultRejectsMissingIdentifiers()
+        [Theory]
+        [InlineData("{}")]
+        [InlineData("""{"id":"123456789012345678901234"}""")]
+        [InlineData("""{"play_record_id":"abcdefabcdefabcdefabcdef"}""")]
+        public async Task SubmitWithResultRejectsMissingIdentifiers(string body)
         {
             using var session = new TestSession();
-            session.Api.Enqueue(HttpStatusCode.OK, "{}");
+            session.Api.Enqueue(HttpStatusCode.OK, body);
 
             var result = await session.Client.Scores.SubmitWithResultAsync(s_levelHash, Score());
 
@@ -265,7 +288,7 @@ namespace MajdataNet.Client.Tests
         public async Task BothScoreFormatsSendJudgments(JudgeStyle style, int value)
         {
             using var session = new TestSession();
-            session.Api.Enqueue(HttpStatusCode.OK, """{"id":"123456789012345678901234","playRecordId":"abcdefabcdefabcdefabcdef"}""");
+            session.Api.Enqueue(HttpStatusCode.OK, """{"id":"123456789012345678901234","play_record_id":"abcdefabcdefabcdefabcdef"}""");
             session.Api.Enqueue(HttpStatusCode.OK);
             var detail = new JudgeDetail
             {

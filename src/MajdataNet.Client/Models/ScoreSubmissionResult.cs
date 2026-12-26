@@ -10,8 +10,9 @@ namespace MajdataNet.Client.Models
         [JsonRequired]
         public string Id { get; set; } = string.Empty;
 
-        /// <summary>Gets or sets the identifier of this individual play.</summary>
+        /// <summary>Gets or sets the identifier of this individual play (<c>play_record_id</c>).</summary>
         [JsonRequired]
+        [JsonPropertyName("play_record_id")]
         public string PlayRecordId { get; set; } = string.Empty;
     }
 }
